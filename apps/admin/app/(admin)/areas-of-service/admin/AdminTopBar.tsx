@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, LogOut, Settings } from "lucide-react";
+import { LogOut, Settings } from "lucide-react";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { authClient } from "@/lib/auth";
 import { Avatar } from "@/components/shadcn/avatar";
 import { Badge } from "@/components/shadcn/badge";
@@ -80,14 +81,7 @@ export function AdminTopBar({
       </div>
 
       <div className="flex shrink-0 items-center gap-1">
-        {/* Notifications */}
-        <button
-          type="button"
-          aria-label="Notifications"
-          className="flex size-9 items-center justify-center rounded-full border border-border text-on-surface-variant outline-none transition-colors hover:bg-surface-low hover:text-primary focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          <Bell className="h-5 w-5" aria-hidden="true" />
-        </button>
+        <NotificationBell />
 
         {/* Account menu — modal={false} avoids Radix's body scroll-lock, which
             would add scrollbar-compensation padding and jitter the fixed
