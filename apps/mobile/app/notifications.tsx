@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery } from 'convex/react';
 import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
 
 import { FontFamily, Spacing, Radius } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/use-theme-colors';
@@ -14,6 +15,32 @@ import { formatRelativeTime } from '@/lib/content-format';
 import { resolveDeepLinkHref } from '@/lib/notification-links';
 
 type NotificationItem = Doc<'notifications'> & { read: boolean };
+
+/**
+ * The notice's image (spec 0027, AC-17): a 48 by 48 rounded square, cropped to
+ * cover. When the image fails to load the type icon shows instead, so the row
+ * keeps its layout.
+ */
+function NotificationVisual({
+  imageUrl,
+  fallback,
+}: {
+  imageUrl?: string;
+  fallback: React.ReactNode;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (!imageUrl || failed) return <>{fallback}</>;
+  return (
+    <Image
+      source={{ uri: imageUrl }}
+      style={styles.notifThumb}
+      contentFit="cover"
+      transition={150}
+      onError={() => setFailed(true)}
+      accessibilityIgnoresInvertColors
+    />
+  );
+}
 
 export default function NotificationsScreen() {
   const Colors = useThemeColors();
@@ -117,9 +144,14 @@ export default function NotificationsScreen() {
                 onLongPress={() => handleLongPress(item)}
                 style={[styles.notifCard, { backgroundColor: item.read ? Colors.surfaceLowest : Colors.primaryFixedDim }]}
               >
-                <View style={[styles.notifIcon, { backgroundColor: typeStyle.bg }]}>
-                  <Ionicons name={typeStyle.icon} size={18} color={typeStyle.iconColor} />
-                </View>
+                <NotificationVisual
+                  imageUrl={item.imageUrl}
+                  fallback={
+                    <View style={[styles.notifIcon, { backgroundColor: typeStyle.bg }]}>
+                      <Ionicons name={typeStyle.icon} size={18} color={typeStyle.iconColor} />
+                    </View>
+                  }
+                />
                 <View style={styles.notifContent}>
                   <Text style={[styles.notifSender, { color: Colors.onSurface }]}>{item.title}</Text>
                   <Text style={[styles.notifMessage, { color: Colors.onSurfaceVariant }]} numberOfLines={2}>{item.body}</Text>
@@ -208,6 +240,11 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  notifThumb: {
+    width: 48,
+    height: 48,
+    borderRadius: Radius.md,
   },
   notifContent: {
     flex: 1,

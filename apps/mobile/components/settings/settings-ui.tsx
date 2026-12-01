@@ -134,6 +134,12 @@ export function SettingsRow({
   );
 
   if (!onPress) {
+    // A row holding its own control (a switch) must not group its children
+    // into one element, or screen readers can never reach the control. The
+    // control carries its own label instead.
+    if (accessory !== undefined && accessory !== null && !busy) {
+      return <View style={styles.row}>{content}</View>;
+    }
     return (
       <View style={styles.row} accessible accessibilityLabel={body ? `${title}. ${body}` : title}>
         {content}
