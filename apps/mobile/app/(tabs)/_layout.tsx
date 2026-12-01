@@ -25,7 +25,7 @@ const TAB_ROUTES: Record<Exclude<TabName, 'more'>, string> = {
 const TAB_TITLES: Record<TabName, string> = {
   home: 'Home',
   radio: 'Radio',
-  giving: 'Giving',
+  giving: 'Give',
   updates: 'Updates',
   more: 'More',
 };
@@ -87,7 +87,7 @@ export default function TabLayout() {
       >
         <Tabs.Screen name="index" options={{ title: 'Home' }} />
         <Tabs.Screen name="radio" options={{ title: 'Radio' }} />
-        <Tabs.Screen name="giving" options={{ title: 'Giving' }} />
+        <Tabs.Screen name="giving" options={{ title: 'Give' }} />
         <Tabs.Screen name="updates" options={{ title: 'Updates' }} />
       </Tabs>
 

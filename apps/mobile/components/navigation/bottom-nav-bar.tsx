@@ -25,7 +25,7 @@ interface TabItem {
 const TABS: TabItem[] = [
   { key: 'home', label: 'Home', icon: 'home-outline', iconActive: 'home' },
   { key: 'radio', label: 'Radio', icon: 'radio-outline', iconActive: 'radio' },
-  { key: 'giving', label: 'Giving', icon: 'heart-outline', iconActive: 'heart' },
+  { key: 'giving', label: 'Give', icon: 'heart-outline', iconActive: 'heart' },
   { key: 'updates', label: 'Updates', icon: 'megaphone-outline', iconActive: 'megaphone' },
   { key: 'more', label: 'More', icon: 'grid-outline', iconActive: 'grid-outline' },
 ];
