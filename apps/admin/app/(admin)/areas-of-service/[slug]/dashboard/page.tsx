@@ -5,6 +5,7 @@ import { DepartmentShellGate } from "@/components/department/DepartmentShellProv
 import { DepartmentDashboard } from "@/components/department/DepartmentDashboard";
 import { HospitalityDashboard } from "@/components/hospitality/HospitalityDashboard";
 import { LibraryDashboard } from "@/components/library/LibraryDashboard";
+import { GivingAtAGlance } from "@/components/giving/GivingAtAGlance";
 
 /**
  * Every shell route is this thin on purpose (spec 0012, AC-2): the page knows
@@ -54,6 +55,10 @@ export default function DepartmentDashboardPage({
             departmentName={shell.department.name}
             basePath={basePath}
             canViewRoster={shell.can.viewRoster}
+            // Spec 0028, AC-29. Finance only: `viewGiving` is granted nowhere else.
+            extra={
+              shell.can.viewGiving ? <GivingAtAGlance basePath={basePath} /> : undefined
+            }
           />
         )
       }
