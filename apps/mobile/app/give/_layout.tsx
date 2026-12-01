@@ -1,25 +1,26 @@
 import { Stack } from 'expo-router';
 
 import { useThemeColors } from '@/hooks/use-theme-colors';
-import { GivingFlowProvider } from '@/contexts/giving-flow-context';
 
+/**
+ * The Give drill down screens (spec 0028). No flow state lives here: each
+ * screen reads the live giving details by id, and nothing a member types is
+ * kept between screens or sent anywhere.
+ */
 export default function GiveLayout() {
   const Colors = useThemeColors();
 
   return (
-    <GivingFlowProvider>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: Colors.surface },
-          animation: 'slide_from_right',
-        }}
-      >
-        <Stack.Screen name="amount" />
-        <Stack.Screen name="payment" />
-        <Stack.Screen name="confirm" />
-        <Stack.Screen name="success" options={{ gestureEnabled: false }} />
-      </Stack>
-    </GivingFlowProvider>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: Colors.surface },
+        animation: 'slide_from_right',
+      }}
+    >
+      <Stack.Screen name="bank" />
+      <Stack.Screen name="mobile-money" />
+      <Stack.Screen name="guidance" options={{ gestureEnabled: false }} />
+    </Stack>
   );
 }

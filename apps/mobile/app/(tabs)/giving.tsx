@@ -1,313 +1,212 @@
 import { useState } from 'react';
 import { ScrollView, View, Text, Pressable, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter, type Href } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import Animated, {
-  FadeInUp, useSharedValue, useAnimatedStyle, withTiming,
-} from 'react-native-reanimated';
+import Animated, { FadeInUp, useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import { MOBILE_MONEY_LABELS } from '@klt-cyber/shared';
 
-import {
-  FontFamily, Spacing, Radius, Duration, GivingGradient, ShadowE2,
-} from '@/constants/theme';
+import { FontFamily, Spacing, Radius, Duration, ShadowE1 } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import {
+  GiveBeingUpdated,
+  GiveBoundary,
+  GiveLoadError,
+  GiveSkeleton,
+  giveStyles,
+  isBeingUpdated,
+  useGiveScreen,
+  type GiveMethod,
+} from '@/components/giving/give-shared';
 
-const CATEGORIES = [
-  { key: 'tithe', label: 'Tithe', icon: 'ribbon-outline' as const },
-  { key: 'offering', label: 'Offering', icon: 'gift-outline' as const },
-  { key: 'seed', label: 'Seed', icon: 'leaf-outline' as const },
-  { key: 'building', label: 'Building Project', icon: 'business-outline' as const },
-  { key: 'missions', label: 'Missions', icon: 'globe-outline' as const },
-  { key: 'special', label: 'Special Gift', icon: 'heart-outline' as const },
-];
-
-const RECENT_TRANSACTIONS = [
-  { id: '1', category: 'Tithe', amount: 'UGX 100,000', date: '1 Apr 2026', status: 'confirmed' as const },
-  { id: '2', category: 'Offering', amount: 'UGX 50,000', date: '28 Mar 2026', status: 'confirmed' as const },
-  { id: '3', category: 'Building Project', amount: 'UGX 100,000', date: '15 Mar 2026', status: 'confirmed' as const },
-];
-
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
-function CategoryCard({
-  cat,
-  isSelected,
-  index,
-  onPress,
-}: {
-  cat: typeof CATEGORIES[number];
-  isSelected: boolean;
-  index: number;
-  onPress: () => void;
-}) {
-  const Colors = useThemeColors();
-  const scale = useSharedValue(1);
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
-  return (
-    // Grid sizing + entering animation on the wrapper; press-scale on the inner
-    // pressable so the layout animation doesn't overwrite the transform.
-    <Animated.View
-      entering={FadeInUp.duration(300).delay(200 + index * 50)}
-      style={styles.categoryCardWrap}
-    >
-      <AnimatedPressable
-        onPressIn={() => { scale.value = withTiming(0.95, { duration: Duration.fast }); }}
-        onPressOut={() => { scale.value = withTiming(1, { duration: 150 }); }}
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          onPress();
-        }}
-        style={[
-          styles.categoryCard,
-          animatedStyle,
-          {
-            backgroundColor: isSelected ? Colors.primaryFixedDim : Colors.surfaceLowest,
-            borderWidth: isSelected ? 1.5 : 0,
-            borderColor: isSelected ? Colors.primary : 'transparent',
-          },
-        ]}
-        accessibilityRole="button"
-        accessibilityState={{ selected: isSelected }}
-        accessibilityLabel={cat.label}
-      >
-        <Ionicons name={cat.icon} size={28} color={Colors.primary} />
-        <Text style={[styles.categoryLabel, { color: isSelected ? Colors.primary : Colors.onSurface }]}>
-          {cat.label}
-        </Text>
-      </AnimatedPressable>
-    </Animated.View>
-  );
+/**
+ * The Give tab (spec 0028, AC-1 to AC-3, AC-11, AC-12).
+ *
+ * The member picks one category and one payment method from what Finance has
+ * switched on, live from Convex, then continues to that method's screen.
+ * Nothing is recorded: the app never sees an amount, a giver or a payment.
+ */
+export default function GiveTabScreen() {
+  return <GiveBoundary>{(retry) => <GiveTabContent onRetry={retry} />}</GiveBoundary>;
 }
 
-export default function GivingTabScreen() {
+function GiveTabContent({ onRetry }: { onRetry: () => void }) {
   const Colors = useThemeColors();
   const router = useRouter();
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const screen = useGiveScreen();
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [methodId, setMethodId] = useState<string | null>(null);
 
-  const toggleCategory = (key: string) => {
-    setSelectedCategories((prev) =>
-      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
-    );
-  };
+  if (screen.state === 'loading') return <GiveSkeleton />;
+  if (screen.state === 'offline') return <GiveLoadError onRetry={onRetry} />;
+  const { data } = screen;
+  if (isBeingUpdated(data)) return <GiveBeingUpdated />;
 
-  const handleContribute = () => {
+  // A selection Finance has since switched off simply isn't there any more
+  // (AC-2): derived from the live lists, so nothing stale stays selected.
+  const category = data.categories.find((c) => c.id === categoryId) ?? null;
+  const method = data.methods.find((m) => m.id === methodId) ?? null;
+
+  function next() {
+    if (!category || !method) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    router.push({
-      pathname: '/give/amount',
-      params: { categories: selectedCategories.join(',') },
-    });
-  };
+    const screen = method.kind === 'bank' ? '/give/bank' : '/give/mobile-money';
+    router.push(`${screen}?methodId=${method.id}&categoryId=${category.id}` as Href);
+  }
 
   return (
-    <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
-      {/* Summary Hero Card */}
-      <Animated.View entering={FadeInUp.duration(400).delay(100)} style={[styles.section, { marginTop: Spacing[3] }]}>
-        <View style={[styles.heroContainer, ShadowE2]}>
-          <LinearGradient
-            colors={[...GivingGradient.colors]}
-            start={GivingGradient.start}
-            end={GivingGradient.end}
-            style={styles.heroGrad}
-          >
-            {/* Radiant gold glow from the corner */}
-            <LinearGradient
-              colors={['transparent', 'rgba(247,198,75,0.55)']}
-              start={{ x: 0.4, y: -0.1 }}
-              end={{ x: 1.1, y: 0.95 }}
-              style={StyleSheet.absoluteFill}
-              pointerEvents="none"
-            />
-            <Text style={styles.heroLabel}>YOUR GIVING THIS MONTH</Text>
-            <Text style={styles.heroAmount}>UGX 250,000</Text>
-            <Text style={styles.heroSub}>Given as worship, received with joy.</Text>
-          </LinearGradient>
-        </View>
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <Animated.View entering={FadeInUp.duration(300)} style={giveStyles.screenPad}>
+        <Text style={[styles.lead, { color: Colors.onSurfaceVariant }]}>
+          Choose what you are giving towards and how. You complete the payment with your bank or on
+          your phone, outside the app.
+        </Text>
       </Animated.View>
 
-      {/* Give Now Grid */}
-      <Animated.View entering={FadeInUp.duration(400).delay(240)} style={[styles.section, { marginTop: Spacing[6] }]}>
-        <Text style={[styles.sectionTitle, { color: Colors.onSurface }]}>Give now</Text>
-        <View style={styles.categoryGrid}>
-          {CATEGORIES.map((cat, index) => (
-            <CategoryCard
-              key={cat.key}
-              cat={cat}
-              isSelected={selectedCategories.includes(cat.key)}
-              index={index}
-              onPress={() => toggleCategory(cat.key)}
+      <Animated.View entering={FadeInUp.duration(300).delay(60)} style={[giveStyles.screenPad, styles.section]}>
+        <Text style={[giveStyles.sectionTitle, { color: Colors.onSurface }]} accessibilityRole="header">
+          What are you giving towards?
+        </Text>
+        <View style={styles.list} accessibilityRole="radiogroup">
+          {data.categories.map((c) => (
+            <ChoiceCard
+              key={c.id}
+              title={c.name}
+              subtitle={c.description}
+              selected={c.id === category?.id}
+              onPress={() => setCategoryId(c.id)}
             />
           ))}
         </View>
       </Animated.View>
 
-      {/* Contribute Button */}
-      <Animated.View entering={FadeInUp.duration(400).delay(500)} style={[styles.section, { marginTop: Spacing[5] }]}>
-        <Button
-          label="Make a contribution"
-          variant="primary"
-          disabled={selectedCategories.length === 0}
-          onPress={handleContribute}
-        />
-      </Animated.View>
-
-      {/* Recent Transactions */}
-      <Animated.View entering={FadeInUp.duration(400).delay(580)} style={[styles.section, { marginTop: Spacing[6] }]}>
-        <Text style={[styles.sectionTitle, { color: Colors.onSurface }]}>Recent transactions</Text>
-        {RECENT_TRANSACTIONS.map((tx, index) => (
-          <Animated.View
-            key={tx.id}
-            entering={FadeInUp.duration(300).delay(620 + index * 50)}
-            style={[styles.txCard, { backgroundColor: Colors.surfaceLowest }]}
-          >
-            <View style={styles.txInfo}>
-              <Text style={[styles.txCategory, { color: Colors.onSurface }]}>{tx.category}</Text>
-              <Text style={[styles.txDate, { color: Colors.outline }]}>{tx.date}</Text>
-            </View>
-            <View style={styles.txRight}>
-              <Text style={[styles.txAmount, { color: Colors.primary }]}>{tx.amount}</Text>
-              <Badge label="Confirmed" variant="confirmed" />
-            </View>
-          </Animated.View>
-        ))}
-        <View style={styles.historyLink}>
-          <Button label="View full history →" variant="textLink" onPress={() => {}} />
+      <Animated.View entering={FadeInUp.duration(300).delay(120)} style={[giveStyles.screenPad, styles.section]}>
+        <Text style={[giveStyles.sectionTitle, { color: Colors.onSurface }]} accessibilityRole="header">
+          How would you like to give?
+        </Text>
+        <View style={styles.list} accessibilityRole="radiogroup">
+          {data.methods.map((m) => (
+            <ChoiceCard
+              key={m.id}
+              icon={m.kind === 'bank' ? 'business-outline' : 'phone-portrait-outline'}
+              title={methodTitle(m)}
+              subtitle={methodSubtitle(m)}
+              selected={m.id === method?.id}
+              onPress={() => setMethodId(m.id)}
+            />
+          ))}
         </View>
       </Animated.View>
 
-      {/* Anonymous note */}
-      <Animated.View entering={FadeInUp.duration(400).delay(780)} style={[styles.section, { marginTop: Spacing[4] }]}>
-        <View style={styles.anonNote}>
-          <Ionicons name="information-circle-outline" size={14} color={Colors.outline} />
-          <Text style={[styles.anonText, { color: Colors.outline }]}>
-            You can give anonymously. Choose the option during payment.
-          </Text>
-        </View>
-      </Animated.View>
-
-      <View style={{ height: Spacing[6] }} />
+      <View style={[giveStyles.screenPad, styles.section]}>
+        <Button label="Continue" variant="primary" disabled={!category || !method} onPress={next} />
+      </View>
     </ScrollView>
   );
 }
 
+function methodTitle(method: GiveMethod): string {
+  return method.details.kind === 'bank' ? method.details.bankName : `${MOBILE_MONEY_LABELS[method.details.kind]} Mobile Money`;
+}
+
+function methodSubtitle(method: GiveMethod): string {
+  return method.details.kind === 'bank'
+    ? `Bank transfer to ${method.details.accountName}`
+    : `Pay ${method.details.recipientName} from your phone`;
+}
+
+function ChoiceCard({
+  title,
+  subtitle,
+  selected,
+  onPress,
+  icon,
+}: {
+  title: string;
+  subtitle?: string;
+  selected: boolean;
+  onPress: () => void;
+  icon?: keyof typeof Ionicons.glyphMap;
+}) {
+  const Colors = useThemeColors();
+  const scale = useSharedValue(1);
+  const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+
+  return (
+    <Animated.View style={animated}>
+      <Pressable
+        onPressIn={() => { scale.value = withTiming(0.98, { duration: Duration.fast }); }}
+        onPressOut={() => { scale.value = withTiming(1, { duration: 150 }); }}
+        onPress={() => {
+          Haptics.selectionAsync();
+          onPress();
+        }}
+        style={[
+          styles.card,
+          { backgroundColor: selected ? Colors.primaryFixedDim : Colors.surfaceLowest },
+          !selected && ShadowE1,
+        ]}
+        accessibilityRole="radio"
+        accessibilityState={{ selected, checked: selected }}
+        accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
+      >
+        {icon && (
+          <View style={[styles.cardIcon, { backgroundColor: selected ? Colors.surfaceLowest : Colors.primaryLight }]}>
+            <Ionicons name={icon} size={20} color={Colors.primary} />
+          </View>
+        )}
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.cardTitle, { color: selected ? Colors.primaryDeep : Colors.onSurface }]}>{title}</Text>
+          {subtitle ? (
+            <Text style={[styles.cardSubtitle, { color: Colors.onSurfaceVariant }]}>{subtitle}</Text>
+          ) : null}
+        </View>
+        <Ionicons
+          name={selected ? 'radio-button-on' : 'radio-button-off'}
+          size={22}
+          color={selected ? Colors.primary : Colors.faint}
+        />
+      </Pressable>
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
-  scroll: {
-    flex: 1,
-  },
-  section: {
-    paddingHorizontal: Spacing[5],
-    marginTop: Spacing[5],
-  },
-  sectionTitle: {
-    fontFamily: FontFamily.displaySemi,
-    fontSize: 18,
-    lineHeight: 24,
-    marginBottom: Spacing[3],
-  },
-  // Hero — gold-on-gold gradient
-  heroContainer: {
-    borderRadius: Radius.xl,
-    overflow: 'hidden',
-  },
-  heroGrad: {
-    width: '100%',
-    padding: Spacing[5],
-    paddingVertical: Spacing[6],
-  },
-  heroLabel: {
-    fontFamily: FontFamily.bodyExtraBold,
-    fontSize: 10.5,
-    lineHeight: 15,
-    color: 'rgba(255,255,255,0.85)',
-    letterSpacing: 1.6,
-  },
-  heroAmount: {
-    fontFamily: FontFamily.monoBold,
-    fontSize: 32,
-    lineHeight: 38,
-    color: '#FFFFFF',
-    marginTop: Spacing[2],
-  },
-  heroSub: {
-    fontFamily: FontFamily.bodyMedium,
-    fontSize: 12.5,
-    lineHeight: 18,
-    color: 'rgba(255,255,255,0.85)',
-    marginTop: Spacing[2],
-  },
-  categoryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing[3],
-  },
-  categoryCardWrap: {
-    width: '30%',
-    flexGrow: 1,
-  },
-  categoryCard: {
-    width: '100%',
-    borderRadius: Radius.lg,
-    padding: Spacing[4],
-    alignItems: 'center',
-    overflow: 'hidden',
-  },
-  categoryLabel: {
-    fontFamily: FontFamily.bodySemiBold,
-    fontSize: 12,
-    lineHeight: 18,
-    textAlign: 'center',
-    marginTop: Spacing[2],
-  },
-  txCard: {
-    borderRadius: Radius.lg,
-    padding: Spacing[3],
-    paddingHorizontal: Spacing[4],
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: Spacing[2],
-  },
-  txInfo: {
-    flex: 1,
-  },
-  txCategory: {
-    fontFamily: FontFamily.bodyMedium,
-    fontSize: 14,
-    lineHeight: 22.4,
-  },
-  txDate: {
+  scroll: { flex: 1 },
+  content: { paddingTop: Spacing[5], paddingBottom: Spacing[8] },
+  lead: {
     fontFamily: FontFamily.body,
-    fontSize: 11,
-    lineHeight: 15.4,
-    marginTop: 2,
-  },
-  txRight: {
-    alignItems: 'flex-end',
-    gap: Spacing[1],
-  },
-  txAmount: {
-    fontFamily: FontFamily.monoBold,
     fontSize: 14,
-    lineHeight: 22.4,
+    lineHeight: 21,
   },
-  historyLink: {
-    alignItems: 'center',
-    marginTop: Spacing[3],
-  },
-  anonNote: {
+  section: { marginTop: Spacing[6] },
+  list: { gap: Spacing[3] },
+  card: {
     flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing[3],
+    minHeight: 56,
+    borderRadius: Radius.lg,
+    paddingVertical: Spacing[3],
+    paddingHorizontal: Spacing[4],
+  },
+  cardIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: Spacing[2],
   },
-  anonText: {
+  cardTitle: {
+    fontFamily: FontFamily.bodySemiBold,
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  cardSubtitle: {
     fontFamily: FontFamily.body,
-    fontSize: 11,
-    lineHeight: 15.4,
+    fontSize: 12.5,
+    lineHeight: 18,
+    marginTop: 2,
   },
 });
