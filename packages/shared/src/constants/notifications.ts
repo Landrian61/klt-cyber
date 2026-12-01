@@ -24,6 +24,136 @@ export const NOTIFICATION_KINDS = [
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 /**
+ * Where a notification row shows (spec 0027): `push` to the phone, `inApp` in
+ * the phone's notification centre, `bell` in the web portal's bell. Email and
+ * SMS are sent by their own features and never become a `notifications` row.
+ */
+export const NOTIFICATION_CHANNELS = ['push', 'inApp', 'bell'] as const;
+
+export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
+
+/**
+ * The seven categories a user can mute in Settings (SRS §4.5, spec 0027). A
+ * mute stops the push only; the item still appears in the in app centre.
+ * Ordered as the SRS table lists them, which is the order Settings shows.
+ */
+export const MUTE_CATEGORIES = [
+  'church_events',
+  'announcements',
+  'reminders',
+  'radio_live',
+  'group_messages',
+  'mentorship',
+  'prayer',
+] as const;
+
+export type MuteCategory = (typeof MUTE_CATEGORIES)[number];
+
+/** The Settings switch copy for each mutable category (spec 0027, *Settings copy*). */
+export const MUTE_CATEGORY_COPY: Record<MuteCategory, { title: string; body: string }> = {
+  church_events: {
+    title: 'New church events',
+    body: 'When a church event is added, changed or cancelled.',
+  },
+  announcements: {
+    title: 'Announcements',
+    body: 'New announcements from the church, and messages to visitors.',
+  },
+  reminders: {
+    title: 'Program, event and activity reminders',
+    body: 'Reminders before services, events and your activities, and notice when a program is cancelled or restored.',
+  },
+  radio_live: {
+    title: 'Radio: live now',
+    body: 'A push when a program you follow goes live. Your followed programs stay saved while this is off.',
+  },
+  group_messages: {
+    title: 'Department and clan messages and activities',
+    body: 'Messages, activities and new leaders in your departments and clan.',
+  },
+  mentorship: {
+    title: 'Mentorship reminders',
+    body: 'A monthly nudge until your mentorship is confirmed.',
+  },
+  prayer: {
+    title: 'Prayer request prayed for',
+    body: 'When someone prays for a request you sent.',
+  },
+};
+
+export type NotificationCatalogueEntry = {
+  /** Empty for a code that is never a `notifications` row (email, SMS, dashboard). */
+  channels: readonly NotificationChannel[];
+  /** The mute category, or null when the code cannot be muted. */
+  category: MuteCategory | null;
+};
+
+const PB = ['push', 'bell'] as const;
+const PI = ['push', 'inApp'] as const;
+const PIB = ['push', 'inApp', 'bell'] as const;
+const P = ['push'] as const;
+const NONE = [] as const;
+
+/**
+ * Every SRS §5 code with its channels and mute category (spec 0027, AC-19).
+ * `dispatch` stamps `channels` onto each row from here, and filters push
+ * recipients by `category`. A new notice picks its code and inherits both.
+ */
+export const NOTIFICATION_CATALOGUE: Record<NotificationKind, NotificationCatalogueEntry> = {
+  N01: { channels: NONE, category: null },
+  N02: { channels: NONE, category: null },
+  N03: { channels: NONE, category: null },
+  N04: { channels: PB, category: null },
+  N05: { channels: PI, category: null },
+  N06: { channels: PI, category: null },
+  N07: { channels: PB, category: null },
+  N08: { channels: PI, category: null },
+  N09: { channels: PI, category: 'mentorship' },
+  N10: { channels: PB, category: null },
+  N11: { channels: PI, category: null },
+  N12: { channels: PI, category: null },
+  N13: { channels: PIB, category: null },
+  N14: { channels: PI, category: 'group_messages' },
+  N15: { channels: PI, category: null },
+  N16: { channels: PI, category: 'church_events' },
+  N17: { channels: PI, category: 'church_events' },
+  N18: { channels: P, category: 'reminders' },
+  N19: { channels: P, category: 'reminders' },
+  N20: { channels: PI, category: 'reminders' },
+  N21: { channels: PI, category: 'announcements' },
+  N22: { channels: PIB, category: 'group_messages' },
+  N23: { channels: P, category: 'reminders' },
+  N24: { channels: PI, category: 'group_messages' },
+  N25: { channels: PB, category: null },
+  N26: { channels: PB, category: null },
+  N27: { channels: PI, category: 'group_messages' },
+  N28: { channels: PI, category: 'group_messages' },
+  N29: { channels: PB, category: null },
+  N30: { channels: PI, category: null },
+  N31: { channels: P, category: null },
+  N32: { channels: PB, category: null },
+  N33: { channels: P, category: 'radio_live' },
+  N34: { channels: PB, category: null },
+  N35: { channels: PI, category: 'prayer' },
+  N36: { channels: PB, category: null },
+  // The member's notice. The elder's copy passes a `channels` override that
+  // adds the bell (SRS §5: "elder also B").
+  N37: { channels: PI, category: null },
+  N38: { channels: PB, category: null },
+  N39: { channels: NONE, category: null },
+  N40: { channels: NONE, category: null },
+  N41: { channels: PI, category: 'announcements' },
+  N42: { channels: PB, category: null },
+  N43: { channels: PB, category: null },
+  N44: { channels: PB, category: null },
+  N45: { channels: NONE, category: null },
+  N46: { channels: PI, category: 'reminders' },
+};
+
+/** What a row with no `channels` field means: what the phone showed before spec 0027. */
+export const LEGACY_NOTIFICATION_CHANNELS: readonly NotificationChannel[] = PI;
+
+/**
  * How each administrative role is named and explained to the people it
  * concerns (spec 0013): in the appointment, new leader and role ended notices,
  * and on the mobile role screen a tap on one of them opens.

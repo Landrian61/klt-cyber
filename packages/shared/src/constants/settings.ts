@@ -63,9 +63,17 @@ export const SETTINGS_COPY = {
   },
   notifications: {
     rowTitle: 'Notifications',
-    rowBody: 'Push permission and the radio programs you follow.',
+    rowBody: 'Push permission, which kinds of notice reach your phone, and radio follows.',
     radioTitle: 'Followed radio programs',
-    radioBody: 'Get a push when a program you follow goes live.',
+    radioBody: 'Which programs push when they go live, while Radio: live now is on.',
+    mutesGroup: 'What reaches your phone',
+    mutesIntro:
+      "Switching one off stops the push only. You'll still find everything in your notifications.",
+    alwaysOn:
+      'Always on: your account and profile, your roles and departments, your Super T gate, and portal work.',
+    pushOffNote:
+      'Push is off on this phone, so nothing will buzz until you allow it above. Your choices are saved for when you do.',
+    saveFailed: "Couldn't save that change. Check your connection and try again.",
   },
   account: {
     changePassword: 'Change password',
