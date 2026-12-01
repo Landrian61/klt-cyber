@@ -462,6 +462,14 @@ Members are told plainly, when claiming a department or choosing a clan, that th
 | My Super T gate assignment and reminder | No |
 | Portal work (web bell items, HOD notices, giving detail changes, low stock, credit and renewal warnings) | No |
 
+Where the catalogue codes in Section 5 sit (spec 0027):
+
+- N41 (in app message to app visitors) sits under **Announcements**.
+- N20 and N46 (program occurrence cancelled or restored) sit under **Program, event and activity reminders**.
+- N28 is one code, so it sits wholly under **Department and clan messages and activities**, its reminders included. Muting reminders does not silence clan activity reminders; muting that category does.
+- "Radio: live now" is one master switch over followed programs: while it is off, no followed program pushes, and the follows themselves stay saved.
+- N37 (clan assigned by Hospitality) reaches the clan elder's web bell, but not the member's.
+
 ---
 
 ### 4.6 Mobile member app (M)
