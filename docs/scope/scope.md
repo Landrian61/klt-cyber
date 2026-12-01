@@ -447,9 +447,19 @@ SRS: F4-10, F4-11, F4-19, M6-05, R1-07 · code: `packages/shared/src/constants/n
 ### 16. Give and Finance giving settings · in-progress · GA
 Track A. Guide members to give outside the app, honestly, while Finance keeps every payment detail accurate and every change auditable — a wrong number here sends someone's money to the wrong place.
 **Done when:** M9-01/M9-02: giving category and payment method are chosen from what Finance has set up and switched on (FN1-01, FN1-06). M9-04/M9-05: Android opens the dialer with the full MTN/Airtel code ready; iPhone copies the code (no `*`/`#` prefill). M9-06: the recipient name the network will show is shown first. M9-07: after starting a payment, honest guidance is shown — no fake "gift received", no fake transaction history. FN2-01: only the Finance HOD changes payment details, server-enforced. FN2-02: any change to payment details or method status immediately, non-mutably notifies the Pastoral HOD and System Admin.
-- [ ] Design remaining work (spec): `/architect Give and Finance giving settings`
-Spec: not yet captured
-SRS: M9-01, M9-02, M9-03, M9-04, M9-05, M9-06, M9-07, M9-08, FN1-01, FN1-02, FN1-03, FN1-04, FN1-05, FN1-06, FN2-01, FN2-02, FN2-03
+- [x] Design remaining work (spec): `/architect Give and Finance giving settings`
+- [x] Build it: `/develop Give and Finance giving settings`
+  - [x] Thin thread: shared builders and schemas, the four tables, role helper, one MTN method from portal to phone dialer and guidance, satisfies AC-6 to AC-10, AC-13, AC-17, AC-21, AC-24, AC-30
+  - [x] Categories and banks end to end: category tab and selection, bank tab and screen, reference format with surname rules, satisfies AC-1, AC-4, AC-5, AC-15, AC-16, AC-20
+  - [x] Edit safeguards and alerts: live sample code, review and retype, stale edits, N42 with masking, change page, bell and phone routing, satisfies AC-17 to AC-19, AC-23, AC-26 to AC-28
+  - [x] History, dashboard and honest states: Change history page, "Giving at a glance" card, being updated and offline states, mock removal, satisfies AC-2, AC-3, AC-11, AC-12, AC-14, AC-25, AC-29
+  - [x] Permission and data tests, satisfies AC-22, AC-31
+- [ ] Verify it: `/check verify Give and Finance giving settings`
+- [ ] Test it: `/test Give and Finance giving settings`
+- [ ] Review it (fresh model): `/check review Give and Finance giving settings`
+- [ ] Document it: `/document Give and Finance giving settings`
+Spec: [0028](../specs/_root/0028-give-finance-giving/index.md)
+SRS: M9-01, M9-02, M9-03, M9-04, M9-05, M9-06, M9-07, M9-08, FN1-01, FN1-02, FN1-03, FN1-04, FN1-05, FN1-06, FN2-01, FN2-02, FN2-03 · code: `convex/giving.ts`, `convex/lib/giving.ts`, `packages/shared/src/constants/giving.ts`, `packages/shared/src/schemas/giving.ts`, `apps/admin/components/giving/`, `apps/mobile/app/give/`, `apps/mobile/app/(tabs)/giving.tsx`
 
 ### 19. Pastoral: Home content, church overview, Radio inbox · in-progress · GA
 Track A. Give the Pastoral team the spiritual-voice tools (themes, welcome message, vision) and a read-only view across the whole church, without any Administration powers.
