@@ -235,6 +235,7 @@ export const sendDepartmentMessage = mutation({
         deepLink: { type: "groupMessage", id: messageId },
         createdBy: actor._id,
         imageUrl: imageKey,
+        kind: "N24",
       }),
     });
 

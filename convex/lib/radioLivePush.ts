@@ -19,8 +19,9 @@ import { sendPushOnly } from "../notifications";
  * users table, for a program followed by default) rolled back the status
  * write itself, and the radio read Off air in the middle of a live broadcast.
  *
- * Mute choices (feature 28) are not stored yet; once they are, a member who
- * muted the radio category is excluded here.
+ * "Radio: live now" is a master switch over follows (spec 0027, AC-8):
+ * `sendPushOnly` drops anyone who muted `radio_live`, while their follows stay
+ * untouched, so switching it back on resumes pushes with no refollowing.
  */
 
 /** Everyone who should hear that this program is live (Value sourcing, N33). */
@@ -107,7 +108,7 @@ export async function deliverLivePush(
       title: `${program.name} is live`,
       body: "It has just started on Reign Radio. Tap to listen.",
       deepLink: { type: "radio_broadcast", id: b._id },
-    });
+    }, "radio_live");
   }
   return recipients.length;
 }

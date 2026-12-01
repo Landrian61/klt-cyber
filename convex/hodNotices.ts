@@ -170,6 +170,7 @@ export const sendNotice = mutation({
           // behaviour for an unrecognised type.
           deepLink: { type: "hod_notice", id: noticeId },
           createdBy: actor._id,
+          kind: "N25",
         }),
       });
     }

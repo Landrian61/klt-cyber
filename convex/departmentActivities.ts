@@ -172,6 +172,7 @@ export const deliverDayBeforeReminder = internalMutation({
         deepLink: { type: "activity", id: activityId },
         createdBy: activity.createdBy,
         imageUrl: activity.coverImageUrl,
+        kind: "N23",
       }),
     });
 
@@ -203,6 +204,7 @@ async function notifyRoster(
       deepLink: { type: "activity", id: activity._id },
       createdBy: actorId,
       imageUrl: activity.coverImageUrl,
+      kind: "N22",
     }),
   });
 }

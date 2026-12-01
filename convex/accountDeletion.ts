@@ -470,6 +470,13 @@ async function deleteNotificationPage(
     .take(CLEANUP_PAGE);
   for (const row of dismissals) await ctx.db.delete(row._id);
 
+  // Push mutes (spec 0027, AC-22): at most one row per user.
+  const preferences = await ctx.db
+    .query("notificationPreferences")
+    .withIndex("by_userId", (q) => q.eq("userId", userId))
+    .unique();
+  if (preferences) await ctx.db.delete(preferences._id);
+
   // Radio (spec 0019, AC-36): follow choices, and inbox items, whose text can
   // name the sender. Listening stretches are deliberately kept: they point at
   // this user row, which is anonymised below, so past broadcast totals stay

@@ -2087,6 +2087,10 @@ export async function assignClanFor(
         deepLink: { type: "clan_member", id: clanId },
         createdBy: user._id,
         kind: "N37",
+        // SRS §5: "elder also B". The member's copy above keeps the catalogue
+        // default, so a member who holds a portal role never sees it in the
+        // bell (spec 0027, AC-2).
+        channels: ["push", "inApp", "bell"],
       }),
     });
   }

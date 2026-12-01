@@ -15,6 +15,7 @@ import {
 } from "./lib/costValidators";
 import { kampalaDateKey } from "./calendar";
 import { usdToUgxRate } from "./exchangeRates";
+import { notificationCommon } from "./lib/reminders";
 import {
   COST_HELD_BY_MAX,
   COST_NAME_MAX,
@@ -606,17 +607,19 @@ export const checkRenewalReminders = internalMutation({
       await ctx.scheduler.runAfter(0, internal.notifications.dispatch, {
         title,
         body,
-        // Resolved at send time, so a System Admin appointed yesterday is
-        // included and one whose role was revoked is not.
-        audience: { type: "role", roleType: "system_admin" },
-        // Written now, resolved later: nothing in apps/admin reads deepLink
-        // yet, because the web bell is feature 28's to build. On mobile,
-        // resolveDeepLinkHref returns null for an unknown type, which is the
-        // right outcome for a portal-only notice.
-        deepLink: { type: "costService", id: service._id },
-        // A cron has no acting user, so the notice is attributed to whoever
-        // created the service — the pattern convex/weeklyPrograms.ts uses.
-        createdBy: service.createdBy,
+        ...notificationCommon({
+          // Resolved at send time, so a System Admin appointed yesterday is
+          // included and one whose role was revoked is not.
+          audience: { type: "role", roleType: "system_admin" },
+          // The web bell opens the cost register from it (spec 0027). On
+          // mobile, resolveDeepLinkHref returns null for an unknown type, which
+          // is the right outcome for a portal only notice.
+          deepLink: { type: "costService", id: service._id },
+          // A cron has no acting user, so the notice is attributed to whoever
+          // created the service — the pattern convex/weeklyPrograms.ts uses.
+          createdBy: service.createdBy,
+          kind: "N44",
+        }),
       });
     }
 
