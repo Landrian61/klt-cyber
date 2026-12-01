@@ -430,9 +430,17 @@ SRS: H1-03, H2-01, H2-04, H4-01, H4-03, H5-02, H5-03, H6-01, 4.7.1, 4.10 (both t
 ### 28. Notification settings, web bell, images · in-progress
 Track B. Let every user control which push categories they get, give portal users the web bell as a real inbox of their portal work, and put images in notifications wherever the SRS's catalogue calls for one.
 **Done when:** F4-19: mutable categories switch off push only (items still appear in-app) per the SRS §4.5 table; account/roles/Super T/portal-work stay non-mutable. F4-10: the web bell shows portal work with unread counts and mark-read, scoped to what SRS §4.5 lists — not general member content. F4-11: event/announcement/activity/message notifications show their image, always in-app and web bell, in the push where supported.
-- [ ] Design remaining work (spec): `/architect notification settings and web bell`
-Spec: not yet captured
-SRS: F4-10, F4-11, F4-19, M6-05 · code: `convex/notifications.ts` (image support partially wired — F4-11 Change)
+- [x] Design remaining work (spec): `/architect notification settings and web bell`
+Spec: [0027](../specs/_root/0027-notification-settings-web-bell/index.md)
+- [ ] Build it: `/develop notification settings and web bell`
+  - [x] Channels and mutes end to end: the shared catalogue with its test, the additive schema change, `kind` on every call site with queued reminders kept safe, the mute filter, the 90 day read window, the phone centre showing in app rows only, and the seven Settings switches, satisfies AC-1 to AC-7, AC-9, AC-14, AC-19, AC-21, AC-22
+  - [x] The radio master switch over followed programs, satisfies AC-8
+  - [x] The web bell: bell queries with server resolved destinations, the N37 elder override, and the shared `NotificationBell` popover on all four top bars, satisfies AC-2, AC-10 to AC-16
+  - [x] Images in the phone centre and the bell, satisfies AC-17
+  - [ ] Backfill of old rows and the SRS §4.5 amendment, satisfies AC-18, AC-20 (code, test and SRS amendment in; the backfill run waits on your go ahead)
+- [ ] Verify it: `/check verify notification settings and web bell`
+- [ ] Test it: `/test notification settings and web bell`
+SRS: F4-10, F4-11, F4-19, M6-05, R1-07 · code: `packages/shared/src/constants/notifications.ts`, `convex/{schema,notifications,notificationPreferences,notificationChannelsMigration,hospitality,accountDeletion}.ts`, `convex/lib/{reminders,radioLivePush,notificationPreferences}.ts`, `apps/mobile/app/{notifications.tsx,settings/notifications.tsx}`, `apps/admin/components/notifications/NotificationBell.tsx`, `apps/admin/lib/bellRoutes.ts`, the four portal top bars
 
 ## Week 5
 
