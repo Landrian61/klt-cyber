@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -65,12 +67,19 @@ export function DepartmentDashboard({
   departmentName,
   basePath,
   canViewRoster,
+  extra,
 }: {
   departmentId: Id<"departments">;
   departmentName: string;
   /** The portal this dashboard sits in, e.g. `/areas-of-service/finance`. */
   basePath: string;
   canViewRoster: boolean;
+  /**
+   * A department's own card, shown under the header (spec 0028: Finance's
+   * "Giving at a glance"). Absent for every other department, which reads
+   * exactly as before.
+   */
+  extra?: ReactNode;
 }) {
   const now = useMinuteClock();
   // Skipped outright for a caller without `viewRoster`, not merely hidden. The
@@ -96,6 +105,8 @@ export function DepartmentDashboard({
           How your area of service is doing right now.
         </p>
       </header>
+
+      {extra}
 
       {!canViewRoster ? null : dashboard === undefined ? (
         <StatGridSkeleton count={4} />

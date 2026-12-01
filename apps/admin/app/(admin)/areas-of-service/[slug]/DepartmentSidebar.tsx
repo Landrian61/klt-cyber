@@ -9,6 +9,8 @@ import {
   ChartColumn,
   ClipboardCheck,
   Download,
+  HandCoins,
+  History,
   KeyRound,
   LayoutDashboard,
   MessageSquare,
@@ -139,6 +141,21 @@ const NAV: NavItem[] = [
     label: "Reports",
     icon: ChartColumn,
     capability: "manageHospitality",
+  },
+  // Spec 0028. Finance's giving pages, scoped to `Finance` through
+  // `viewGiving` (its HOD, delegates and a System Admin). The capability only
+  // opens the pages: each giving mutation names its own allowed roles.
+  {
+    segment: "giving-settings",
+    label: "Giving settings",
+    icon: HandCoins,
+    capability: "viewGiving",
+  },
+  {
+    segment: "giving-history",
+    label: "Change history",
+    icon: History,
+    capability: "viewGiving",
   },
   { segment: "settings", label: "Settings", icon: Settings, capability: null },
 ];
