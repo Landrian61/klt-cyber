@@ -27,6 +27,7 @@ import {
 } from "./lib/authz";
 import { vRadioInboxType } from "./lib/radioValidators";
 import { onAirBroadcast } from "./radio";
+import { notificationCommon } from "./lib/reminders";
 
 /**
  * The Radio inbox (spec 0019, AC-28 to AC-31, AC-38).
@@ -290,12 +291,14 @@ export const sendInboxDigest = internalMutation({
       await ctx.scheduler.runAfter(0, internal.notifications.dispatch, {
         title: "Radio inbox",
         body: `${parts.join(" and ")} came in during ${await broadcastTitle(ctx, broadcast)}.`,
-        audience: { type: "users", userIds: recipients },
-        deepLink: { type: "radio_inbox", id: broadcastId },
-        // A cron has no acting user. Attributed to a recipient, never to a
-        // sender: `createdBy` on a prayer request's notice would name them.
-        createdBy: recipients[0],
-        kind: "N34",
+        ...notificationCommon({
+          audience: { type: "users", userIds: recipients },
+          deepLink: { type: "radio_inbox", id: broadcastId },
+          // A cron has no acting user. Attributed to a recipient, never to a
+          // sender: `createdBy` on a prayer request's notice would name them.
+          createdBy: recipients[0],
+          kind: "N34",
+        }),
       });
     }
     return null;

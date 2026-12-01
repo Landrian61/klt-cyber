@@ -57,6 +57,7 @@ import {
 import { resolveMediaUrl, toR2Key } from "./lib/media";
 import { scheduleReplacedMediaCleanupMany } from "./lib/mediaCleanup";
 import { resolveDepartmentAudience } from "./notifications";
+import { notificationCommon } from "./lib/reminders";
 
 /**
  * The Library catalogue, its free content and its stock (spec 0015).
@@ -428,12 +429,15 @@ async function scheduleLowStockNotice(
       quantityAfter === 0
         ? `${item.title} is out of stock.`
         : `${item.title} is down to ${quantityAfter}.`,
-    audience: { type: "users" as const, userIds },
-    // Restocking is portal work, like a profile review or a claim: the notice
-    // says what is low and the Stock page is where the movement is recorded.
-    deepLink: { type: "library_low_stock", id: item._id },
-    createdBy: actorUserId,
-    kind: "N43" as const,
+    ...notificationCommon({
+      audience: { type: "users", userIds },
+      // Restocking is portal work, like a profile review or a claim: the
+      // notice says what is low and the Stock page is where the movement is
+      // recorded.
+      deepLink: { type: "library_low_stock", id: item._id },
+      createdBy: actorUserId,
+      kind: "N43",
+    }),
   });
 }
 

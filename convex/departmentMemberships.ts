@@ -125,6 +125,7 @@ export const addDepartmentMember = mutation({
         audience: { type: "users", userIds: [userId] },
         deepLink: { type: "profile", id: userId },
         createdBy: actor._id,
+        kind: "N12",
       }),
     });
 
@@ -228,6 +229,7 @@ export const confirmClaim = mutation({
         audience: { type: "users", userIds: [membership.userId] },
         deepLink: { type: "profile", id: membership.userId },
         createdBy: actor._id,
+        kind: "N11",
       }),
     });
 
@@ -296,6 +298,7 @@ export const declineClaim = mutation({
         audience: { type: "users", userIds: [membership.userId] },
         deepLink: { type: "profile", id: membership.userId },
         createdBy: actor._id,
+        kind: "N11",
       }),
     });
 

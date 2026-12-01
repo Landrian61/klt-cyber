@@ -10,7 +10,11 @@ import {
   vLibraryItemType,
   vLibraryStockDirection,
 } from "./lib/libraryValidators";
-import { vNotificationKind } from "./lib/notificationValidators";
+import {
+  vMuteCategory,
+  vNotificationChannel,
+  vNotificationKind,
+} from "./lib/notificationValidators";
 import {
   vAgeBracket,
   vContactChannel,
@@ -892,7 +896,27 @@ export default defineSchema({
     // touch, carry none. Feature 28 makes it universal and maps codes to mute
     // categories.
     kind: v.optional(vNotificationKind),
+    // Where this row shows (spec 0027, AC-2), copied from the shared
+    // NOTIFICATION_CATALOGUE at dispatch. Optional only so rows written before
+    // the feature stay valid until notificationChannelsMigration backfills
+    // them; every new row has it. Readers treat it absent as push + in app,
+    // never as the bell.
+    channels: v.optional(v.array(vNotificationChannel)),
+    // The source row's stored image (an R2 key or an absolute URL, exactly as
+    // held there), resolved through resolveMediaUrl when read (AC-17).
+    imageUrl: v.optional(v.string()),
   }).index("by_audience_type", ["audience.type"]),
+
+  // One row per user who has muted at least one push category (spec 0027).
+  // No row means nothing is muted; the setter deletes the row when the last
+  // mute is lifted, so the table holds only people who muted something, which
+  // is what lets dispatch read it whole in one go.
+  notificationPreferences: defineTable({
+    userId: v.id("users"),
+    // Deduplicated and never empty (invariant 6).
+    mutedCategories: v.array(vMuteCategory),
+    updatedAt: v.number(),
+  }).index("by_userId", ["userId"]),
 
   // One row per (user, notification) once read. No row = unread — same
   // "don't store negative space" convention as `roleAssignments`/

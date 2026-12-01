@@ -6,12 +6,22 @@ import {
 import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { v } from "convex/values";
-import { getCurrentUser, requireUser } from "./lib/authz";
+import { getCurrentUser, hasPortalAccess, requireUser } from "./lib/authz";
+import { resolveMediaUrl } from "./lib/media";
+import { mutedUserIds } from "./lib/notificationPreferences";
+import {
+  HOSPITALITY_DEPARTMENT_NAME,
+  LEGACY_NOTIFICATION_CHANNELS,
+  LIBRARY_DEPARTMENT_NAME,
+  NOTIFICATION_CATALOGUE,
+  type MuteCategory,
+  type NotificationChannel,
+} from "@klt-cyber/shared";
 import { getCancellation, parseOccurrenceDate } from "./lib/occurrences";
 import { weeklyProgramOccursOn } from "./lib/recurrence";
 import { kampalaParts, occurrenceInstant } from "./calendar";
 import { notificationAudienceValidator, type NotificationAudience } from "./schema";
-import { vNotificationKind } from "./lib/notificationValidators";
+import { vNotificationChannel, vNotificationKind } from "./lib/notificationValidators";
 
 // Thin wrapper around @convex-dev/expo-push-notifications, scoped to the
 // caller's own identity — every registration/status function below resolves
@@ -256,7 +266,7 @@ async function resolveAudience(
   }
 }
 
-// ── Unread count & in-app notification center (Part D + follow-up) ─────────────
+// ── Audience matching (Part D) ───────────────────────────────────────────────
 
 /**
  * True when `userId` is in `audience`'s target set. Goes through the same
@@ -277,31 +287,49 @@ async function userMatchesAudience(
   return recipients.includes(userId);
 }
 
+// ── Unread count, in-app centre and web bell (Part D, spec 0027) ──────────────
+
+/** Where a reader shows rows: the phone's in app centre, or the portal's bell. */
+export type NotificationSurface = "inApp" | "bell";
+
+/** How far back either surface reads (spec 0027, AC-21). */
+const READ_WINDOW_MS = 90 * 24 * 60 * 60 * 1000;
+
+/** How many rows the bell popover lists (AC-11). */
+const BELL_LIST_LIMIT = 30;
+
 /**
- * Every `notifications` row targeting `userId` that the caller hasn't
- * dismissed, each annotated with whether they've read it — the shared base
- * both `getMyUnreadNotificationCount` (Part E's badge) and
- * `listMyNotifications`/`markAllNotificationsRead` (the in-app notification
- * center) build on, so "which notifications are mine," "have I read it," and
- * "have I deleted it" are never defined twice.
+ * A row's channels. A row written before spec 0027 has none and means what the
+ * phone showed before: push and in app, never the bell (invariant 1).
+ */
+export function rowChannels(
+  row: Pick<Doc<"notifications">, "channels">
+): readonly NotificationChannel[] {
+  return row.channels ?? LEGACY_NOTIFICATION_CHANNELS;
+}
+
+/**
+ * Every `notifications` row on `surface` that targets `userId` and that they
+ * have not dismissed, newest first, each annotated with whether they have read
+ * it. The one place "which rows are mine on this surface" is decided
+ * (invariant 4): both surfaces' lists, counts and mark all go through it.
  *
- * A dismissed notification is excluded entirely, not just flagged — deleted
- * means gone from both the list and the unread count (Increment 8), the same
- * way `notificationReads` means read rather than merely "seen."
+ * Reads newest first by `_creationTime` and stops at the first row older than
+ * 90 days (AC-21), rather than collecting the whole table. The channel check
+ * runs before the audience match, so the roster resolution only runs for rows
+ * that could appear, and each distinct audience is resolved once per call.
  *
- * Deliberately a flat scan over `notifications` rather than a join through a
- * per-recipient fan-out table — there isn't one (see schema.ts: "one row per
- * event, not per recipient"). That scan is the accepted cost of that schema
- * choice; at this app's expected notification volume (a single congregation)
- * it's cheap in absolute terms, and the "all" case (the common one) never
- * re-fetches a roster per row (see `userMatchesAudience`).
+ * Still a flat scan over `notifications`, not a join through a per recipient
+ * table: there isn't one (see schema.ts, "one row per event"). `limit` stops
+ * early once that many rows matched, for a list that shows only the newest.
  */
 async function myNotificationsWithReadState(
   ctx: QueryCtx,
-  userId: Id<"users">
+  userId: Id<"users">,
+  surface: NotificationSurface,
+  limit?: number
 ): Promise<Array<Doc<"notifications"> & { read: boolean }>> {
-  const [allNotifications, readRows, dismissedRows] = await Promise.all([
-    ctx.db.query("notifications").collect(),
+  const [readRows, dismissedRows] = await Promise.all([
     ctx.db
       .query("notificationReads")
       .withIndex("by_userId", (q) => q.eq("userId", userId))
@@ -314,46 +342,86 @@ async function myNotificationsWithReadState(
   const readIds = new Set(readRows.map((r) => r.notificationId));
   const dismissedIds = new Set(dismissedRows.map((r) => r.notificationId));
 
+  const cutoff = Date.now() - READ_WINDOW_MS;
+  const audienceCache = new Map<string, boolean>();
   const mine: Array<Doc<"notifications"> & { read: boolean }> = [];
-  for (const notification of allNotifications) {
+
+  for await (const notification of ctx.db.query("notifications").order("desc")) {
+    if (notification._creationTime < cutoff) break;
+    if (!rowChannels(notification).includes(surface)) continue;
     if (dismissedIds.has(notification._id)) continue;
-    if (!(await userMatchesAudience(ctx, notification.audience, userId))) continue;
+
+    const audience = notification.audience;
+    let matches: boolean;
+    if (audience.type === "all") matches = true;
+    else if (audience.type === "users") matches = audience.userIds.includes(userId);
+    else {
+      const key = JSON.stringify(audience);
+      const cached = audienceCache.get(key);
+      matches = cached ?? (await userMatchesAudience(ctx, audience, userId));
+      audienceCache.set(key, matches);
+    }
+    if (!matches) continue;
+
     mine.push({ ...notification, read: readIds.has(notification._id) });
+    if (limit !== undefined && mine.length >= limit) break;
   }
   return mine;
 }
 
+/** Marks every unread row the caller has on `surface` as read (AC-14). */
+async function markSurfaceRead(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  surface: NotificationSurface
+) {
+  const mine = await myNotificationsWithReadState(ctx, userId, surface);
+  const now = Date.now();
+  for (const notification of mine) {
+    if (notification.read) continue;
+    await ctx.db.insert("notificationReads", {
+      userId,
+      notificationId: notification._id,
+      readAt: now,
+    });
+  }
+}
+
 /**
- * Returns 0 (not null) when unauthenticated — a badge count has no
- * meaningful "loading"/"n/a" distinction worth surfacing to callers.
+ * The phone badge: unread in app rows. Returns 0 (not null) when
+ * unauthenticated — a badge count has no meaningful "loading"/"n/a"
+ * distinction worth surfacing to callers.
  */
 export const getMyUnreadNotificationCount = query({
   args: {},
   handler: async (ctx) => {
     const user = await getCurrentUser(ctx);
     if (!user) return 0;
-    const mine = await myNotificationsWithReadState(ctx, user._id);
+    const mine = await myNotificationsWithReadState(ctx, user._id, "inApp");
     return mine.filter((n) => !n.read).length;
   },
 });
 
 /**
- * Every notification targeting the caller, newest first, for the bell-icon
- * notification center. Null (not []) when unauthenticated, matching this
- * file's `getMyPushStatus` convention — a client subscribed to this query
- * stays subscribed through sign-out rather than crashing mid-teardown.
+ * The phone's notification centre: in app rows targeting the caller, newest
+ * first, each image resolved for display (AC-17). Null (not []) when
+ * unauthenticated, matching this file's `getMyPushStatus` convention — a client
+ * subscribed to this query stays subscribed through sign-out rather than
+ * crashing mid-teardown.
  */
 export const listMyNotifications = query({
   args: {},
   handler: async (ctx) => {
     const user = await getCurrentUser(ctx);
     if (!user) return null;
-    const mine = await myNotificationsWithReadState(ctx, user._id);
-    return mine.sort((a, b) => b._creationTime - a._creationTime);
+    const mine = await myNotificationsWithReadState(ctx, user._id, "inApp");
+    return await Promise.all(
+      mine.map(async (n) => ({ ...n, imageUrl: await resolveMediaUrl(n.imageUrl) }))
+    );
   },
 });
 
-/** Marks one notification read for the caller. Idempotent. */
+/** Marks one notification read for the caller, on every surface. Idempotent. */
 export const markNotificationRead = mutation({
   args: { notificationId: v.id("notifications") },
   handler: async (ctx, { notificationId }) => {
@@ -376,7 +444,8 @@ export const markNotificationRead = mutation({
 /**
  * Deletes one notification for the caller only (Increment 8) — mirrors
  * `markNotificationRead` exactly, just against `notificationDismissals`
- * instead of `notificationReads`. Idempotent.
+ * instead of `notificationReads`. Idempotent. Shared by both surfaces, so one
+ * dismissed on the phone is gone from the bell too (AC-15).
  */
 export const dismissNotification = mutation({
   args: { notificationId: v.id("notifications") },
@@ -397,21 +466,177 @@ export const dismissNotification = mutation({
   },
 });
 
-/** Marks every notification currently targeting the caller as read. */
+/** Marks every in app row targeting the caller as read; bell only rows are untouched. */
 export const markAllNotificationsRead = mutation({
   args: {},
   handler: async (ctx) => {
     const user = await requireUser(ctx);
-    const mine = await myNotificationsWithReadState(ctx, user._id);
-    const now = Date.now();
-    for (const notification of mine) {
-      if (notification.read) continue;
-      await ctx.db.insert("notificationReads", {
-        userId: user._id,
-        notificationId: notification._id,
-        readAt: now,
-      });
+    await markSurfaceRead(ctx, user._id, "inApp");
+  },
+});
+
+// ── Web bell (spec 0027, AC-10 to AC-16) ─────────────────────────────────────
+
+/** A department portal page the bell can open. */
+export type BellDepartmentPage =
+  | "roster"
+  | "messages"
+  | "stock"
+  | "follow-ups"
+  | "activities";
+
+/**
+ * Where a bell item opens, resolved here because some need a lookup. Route
+ * strings live only in the admin app (`apps/admin/lib/bellRoutes.ts`); this is
+ * the portal independent description of the place.
+ */
+export type BellTarget =
+  | { type: "profile_review"; id: string }
+  | { type: "department"; departmentName: string; page?: BellDepartmentPage }
+  | { type: "radio_inbox" }
+  | { type: "costs" }
+  | { type: "system_admin" }
+  | null;
+
+/** The caller's first active HOD department, by `departments.order`. */
+async function firstHodDepartmentName(
+  ctx: QueryCtx,
+  userId: Id<"users">
+): Promise<string | null> {
+  const roles = await ctx.db
+    .query("roleAssignments")
+    .withIndex("by_userId_status", (q) => q.eq("userId", userId).eq("status", "active"))
+    .collect();
+  const departments: Doc<"departments">[] = [];
+  for (const role of roles) {
+    if (role.roleType !== "hod" || !role.departmentId) continue;
+    const department = await ctx.db.get(role.departmentId);
+    if (department) departments.push(department);
+  }
+  departments.sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity));
+  return departments[0]?.name ?? null;
+}
+
+/**
+ * The bell destination for one row (spec 0027, *Bell destinations*). Any
+ * lookup that finds nothing gives null, and the item is then marked read only.
+ */
+async function resolveBellTarget(
+  ctx: QueryCtx,
+  deepLink: { type: string; id: string },
+  hodDepartment: () => Promise<string | null>
+): Promise<BellTarget> {
+  const department = async (id: string, page?: BellDepartmentPage): Promise<BellTarget> => {
+    const departmentId = ctx.db.normalizeId("departments", id);
+    const row = departmentId ? await ctx.db.get(departmentId) : null;
+    return row
+      ? { type: "department", departmentName: row.name, ...(page ? { page } : {}) }
+      : null;
+  };
+
+  switch (deepLink.type) {
+    case "profile_review":
+      return { type: "profile_review", id: deepLink.id };
+    case "department_claim":
+      return department(deepLink.id, "roster");
+    case "hod_notice": {
+      const name = await hodDepartment();
+      return name ? { type: "department", departmentName: name, page: "messages" } : null;
     }
+    case "library_low_stock":
+      return { type: "department", departmentName: LIBRARY_DEPARTMENT_NAME, page: "stock" };
+    case "hospitality_follow_up":
+      return {
+        type: "department",
+        departmentName: HOSPITALITY_DEPARTMENT_NAME,
+        page: "follow-ups",
+      };
+    case "radio_inbox":
+      return { type: "radio_inbox" };
+    case "costService":
+      return { type: "costs" };
+    case "role_assignment": {
+      const id = ctx.db.normalizeId("roleAssignments", deepLink.id);
+      const assignment = id ? await ctx.db.get(id) : null;
+      if (!assignment) return null;
+      if (assignment.roleType === "system_admin") return { type: "system_admin" };
+      if (assignment.departmentId) return department(assignment.departmentId);
+      return null;
+    }
+    case "activity": {
+      const id = ctx.db.normalizeId("groupActivities", deepLink.id);
+      const activity = id ? await ctx.db.get(id) : null;
+      if (!activity || activity.owner.type !== "department") return null;
+      return department(activity.owner.departmentId, "activities");
+    }
+    default:
+      // `clan_member` (N37 for the elder), `profile` and the rest: no portal
+      // page yet, so the item is marked read only (Follow-up in spec 0027).
+      return null;
+  }
+}
+
+/**
+ * The newest 30 bell rows for the caller (AC-11), each with its destination
+ * and image resolved. Null when signed out; empty for a signed in caller
+ * without portal access (AC-16), enforced here rather than only by hiding the
+ * button.
+ */
+export const listMyBellNotifications = query({
+  args: {},
+  handler: async (ctx) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) return null;
+    if (!(await hasPortalAccess(ctx, user._id))) {
+      return { items: [], hasMore: false };
+    }
+
+    const rows = await myNotificationsWithReadState(
+      ctx,
+      user._id,
+      "bell",
+      BELL_LIST_LIMIT + 1
+    );
+    const hasMore = rows.length > BELL_LIST_LIMIT;
+
+    let hodDepartment: Promise<string | null> | undefined;
+    const lazyHodDepartment = () =>
+      (hodDepartment ??= firstHodDepartmentName(ctx, user._id));
+
+    const items = await Promise.all(
+      rows.slice(0, BELL_LIST_LIMIT).map(async (n) => ({
+        _id: n._id,
+        title: n.title,
+        body: n.body,
+        ...(n.kind ? { kind: n.kind } : {}),
+        imageUrl: await resolveMediaUrl(n.imageUrl),
+        read: n.read,
+        sentAt: n._creationTime,
+        target: await resolveBellTarget(ctx, n.deepLink, lazyHodDepartment),
+      }))
+    );
+    return { items, hasMore };
+  },
+});
+
+/** Unread bell rows over the whole 90 day window (AC-10); 0 signed out or without access. */
+export const getMyBellUnreadCount = query({
+  args: {},
+  handler: async (ctx) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) return 0;
+    if (!(await hasPortalAccess(ctx, user._id))) return 0;
+    const mine = await myNotificationsWithReadState(ctx, user._id, "bell");
+    return mine.filter((n) => !n.read).length;
+  },
+});
+
+/** Marks every bell row targeting the caller as read; in app only rows are untouched (AC-14). */
+export const markAllBellNotificationsRead = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const user = await requireUser(ctx);
+    await markSurfaceRead(ctx, user._id, "bell");
   },
 });
 
@@ -419,35 +644,28 @@ export const markAllNotificationsRead = mutation({
 
 /**
  * Resolves the audience, records one `notifications` row (the event, not a
- * per-recipient fan-out), and pushes to every resolved recipient in one
- * batch call.
+ * per-recipient fan-out), and pushes to every resolved recipient who has not
+ * muted the notice's category, in one batch call.
  *
- * Two deliberate deviations from the literal spec, both flagged in the task
- * report:
+ * `createdBy` is an arg because `dispatch` runs as a scheduled internal
+ * mutation: there is no caller identity on `ctx.auth` to resolve it from. It
+ * is optional, here and on `notifications.createdBy`, only for a notice the
+ * website caused (spec 0026), which has no KLT Cyber user behind it.
  *
- * 1. `createdBy` is an arg here, even though it wasn't listed in the spec's
- *    arg list. `dispatch` runs as a scheduled internal mutation (`ctx.scheduler
- *    .runAfter` from `publishAnnouncement`) — there is no caller identity on
- *    `ctx.auth` to resolve it from at that point, so it has to come from the
- *    caller that still has one (the mutation that scheduled this). It is
- *    optional, here and on `notifications.createdBy`, only for a notice the
- *    website caused (spec 0026), which has no KLT Cyber user behind it: read
- *    it as possibly absent.
- * 2. No `createdAt` is written. The spec's insert list includes it, but
- *    `notifications` was deliberately built without that field (Increment
- *    6 — `_creationTime` covers it, same as `activityLogs`); adding it back
- *    here would silently reintroduce a field the schema doesn't have and
- *    fail typecheck.
+ * Channels (spec 0027, AC-1, AC-2). `kind` is required in the TypeScript types
+ * call sites build from (`notificationCommon`), but optional in this
+ * validator, because reminders queued days ahead were scheduled with the old
+ * arg shape and must still fire after the deploy. A dispatch with no `kind`
+ * stores push and in app with no mute category. A kind whose catalogue lists
+ * no channels (an email, SMS or dashboard only code) writes nothing and logs:
+ * it never throws, because a throw inside a scheduled mutation silently loses
+ * the notice (invariant 7).
  *
- * `imageUrl` is accepted (per spec, and because `publishAnnouncement` has
- * one to offer) but is NOT forwarded into the push payload: the installed
- * `@convex-dev/expo-push-notifications` has no `richContent`/image field in
- * its `NotificationFields` (see the module comment above) — there's nothing
- * to hack around that without reaching into the component's internals, which
- * the task explicitly asked not to do. The `notifications` row also doesn't
- * store it — schema.ts's row shape (title, body, audience, deepLink,
- * createdBy) has no field for it either, and adding one is a schema change
- * out of scope for this task's "no deploy" constraint.
+ * `imageUrl` is stored on the row (AC-17), and shown in the in app centre and
+ * the bell. It is NOT forwarded into the push payload: the installed
+ * `@convex-dev/expo-push-notifications` has no `richContent`/image field in its
+ * `NotificationFields` (see the module comment above). Push images are a
+ * follow up in spec 0027.
  */
 export const dispatch = internalMutation({
   args: {
@@ -463,17 +681,25 @@ export const dispatch = internalMutation({
     occurrence: v.optional(
       v.object({ programId: v.id("weeklyPrograms"), date: v.string() })
     ),
-    // The SRS §5 catalogue code (spec 0013, AC-18). Optional until feature 28
-    // makes it universal; call sites this feature did not touch omit it.
+    // The SRS §5 catalogue code. Optional in the validator only for reminders
+    // queued before spec 0027 shipped; see the note above.
     kind: v.optional(vNotificationKind),
+    // Overrides the catalogue's channels for this one send. Used only by N37's
+    // elder copy, which adds the bell (SRS §5: "elder also B").
+    channels: v.optional(v.array(vNotificationChannel)),
   },
   handler: async (
     ctx,
-    { title, body, audience, deepLink, createdBy, imageUrl, occurrence, kind }
+    { title, body, audience, deepLink, createdBy, imageUrl, occurrence, kind, channels }
   ) => {
-    // Unused until the component (or a bespoke rich-notification path)
-    // supports an image field — see the doc comment above.
-    void imageUrl;
+    const entry = kind ? NOTIFICATION_CATALOGUE[kind] : null;
+    const rowChannelList = channels ?? entry?.channels ?? LEGACY_NOTIFICATION_CHANNELS;
+    if (rowChannelList.length === 0) {
+      console.error(
+        `notifications.dispatch: ${kind} has no push, in app or bell channel; nothing sent.`
+      );
+      return;
+    }
 
     // Checked HERE rather than where the reminder was scheduled, which is the
     // whole point: the daily cron queues the hour-before push a day ahead, so a
@@ -511,15 +737,22 @@ export const dispatch = internalMutation({
       // because `resolveAudience` has just worked it out and nothing
       // downstream can reconstruct it: an audience is resolved at send time,
       // so counting the role or department again later would give today's
-      // membership, not the membership this notification went to.
+      // membership, not the membership this notification went to. Counted
+      // before the mute filter: a muted person still has it in app (AC-4).
       recipientCount: recipients.length,
       ...(kind ? { kind } : {}),
+      channels: [...rowChannelList],
+      ...(imageUrl ? { imageUrl } : {}),
     });
 
-    if (recipients.length === 0) return;
+    if (!rowChannelList.includes("push")) return;
+    // A mute changes only who is pushed, never the row (invariant 2).
+    const muted = await mutedUserIds(ctx, entry?.category ?? null);
+    const pushTo = muted.size > 0 ? recipients.filter((id) => !muted.has(id)) : recipients;
+    if (pushTo.length === 0) return;
 
     await pushNotifications.sendPushNotificationBatch(ctx, {
-      notifications: recipients.map((userId) => ({
+      notifications: pushTo.map((userId) => ({
         userId,
         notification: {
           title,
@@ -555,6 +788,9 @@ const PUSH_ONLY_BATCH = 500;
  * that is only ever a push, such as "your program is live now", which has no
  * place in the bell once the broadcast is over.
  *
+ * `category` is required so a new caller has to decide whether its push can be
+ * muted (spec 0027). Anyone who muted it is dropped from the list.
+ *
  * Callable from a mutation, so the caller's own transaction decides whether
  * it is sent: N33 is tested and marked inside the probe's write, and this
  * enqueues only if that write commits.
@@ -562,11 +798,14 @@ const PUSH_ONLY_BATCH = 500;
 export async function sendPushOnly(
   ctx: MutationCtx,
   userIds: readonly Id<"users">[],
-  notification: { title: string; body: string; deepLink: { type: string; id: string } }
+  notification: { title: string; body: string; deepLink: { type: string; id: string } },
+  category: MuteCategory | null
 ): Promise<void> {
-  for (let i = 0; i < userIds.length; i += PUSH_ONLY_BATCH) {
+  const muted = await mutedUserIds(ctx, category);
+  const pushTo = muted.size > 0 ? userIds.filter((id) => !muted.has(id)) : userIds;
+  for (let i = 0; i < pushTo.length; i += PUSH_ONLY_BATCH) {
     await pushNotifications.sendPushNotificationBatch(ctx, {
-      notifications: userIds.slice(i, i + PUSH_ONLY_BATCH).map((userId) => ({
+      notifications: pushTo.slice(i, i + PUSH_ONLY_BATCH).map((userId) => ({
         userId,
         notification: {
           title: notification.title,

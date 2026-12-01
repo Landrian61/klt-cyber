@@ -2,7 +2,7 @@ import type { MutationCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
 import type { NotificationAudience } from "../schema";
-import type { NotificationKind } from "@klt-cyber/shared";
+import type { NotificationChannel, NotificationKind } from "@klt-cyber/shared";
 
 // Shared helpers for `internal.notifications.dispatch` call sites — the
 // dispatch-args shape and the time-tiered "schedule a reminder, skip it if
@@ -28,8 +28,18 @@ export function notificationCommon(params: {
    * omits it and behaves exactly as before.
    */
   occurrence?: { programId: Id<"weeklyPrograms">; date: string };
-  /** The SRS §5 catalogue code (spec 0013, AC-18). Omitted by untouched call sites. */
-  kind?: NotificationKind;
+  /**
+   * The SRS §5 catalogue code (spec 0013; required since spec 0027, AC-1). It
+   * decides the row's channels and the mute category its push obeys, so a
+   * call site that forgets it fails typecheck rather than sending a notice
+   * nobody can mute.
+   */
+  kind: NotificationKind;
+  /**
+   * Overrides the catalogue's channels for this one send. Only N37's elder
+   * copy uses it, to add the web bell (spec 0027, AC-2).
+   */
+  channels?: readonly NotificationChannel[];
 }) {
   return {
     audience: params.audience,
@@ -37,7 +47,8 @@ export function notificationCommon(params: {
     ...(params.createdBy ? { createdBy: params.createdBy } : {}),
     ...(params.imageUrl ? { imageUrl: params.imageUrl } : {}),
     ...(params.occurrence ? { occurrence: params.occurrence } : {}),
-    ...(params.kind ? { kind: params.kind } : {}),
+    kind: params.kind,
+    ...(params.channels ? { channels: [...params.channels] } : {}),
   };
 }
 

@@ -569,6 +569,7 @@ export const cancelOccurrence = mutation({
           // is attributed to the admin who called the occurrence off.
           createdBy: actor._id,
           imageUrl: program.coverImageUrl,
+          kind: "N20",
         }),
       });
     }
@@ -635,6 +636,7 @@ export const restoreOccurrence = mutation({
           deepLink: { type: "program", id: programId },
           createdBy: actor._id,
           imageUrl: program.coverImageUrl,
+          kind: "N46",
         }),
       });
     }
@@ -761,6 +763,8 @@ export const checkWeeklyProgramReminders = internalMutation({
         deepLink: { type: "program", id: program._id },
         createdBy: program.createdBy,
         imageUrl: program.coverImageUrl,
+        // Both tiers are N19, the weekly program reminder.
+        kind: "N19",
         // Carried on BOTH tiers below. The day-before fires immediately, so the
         // guard is a no-op for it today, but AC-6 is about every tier and a
         // later tier that waits should inherit the check for free rather than
