@@ -140,6 +140,7 @@ describe("departmentCapabilities", () => {
     "manageRealEstate",
     "manageRadio",
     "manageHospitality",
+    "viewGiving",
   ];
   const SHELL_CAPABILITIES = DEPARTMENT_CAPABILITIES.filter(
     (c) => !DEPARTMENT_SCOPED.includes(c)
@@ -201,11 +202,14 @@ describe("departmentCapabilities", () => {
   });
 
   it("gives a roster member of another department nothing at all", () => {
-    // Finance: a department that grants no scoped capability. (Media stopped
+    // Education: a department that grants no scoped capability. (Media stopped
     // being the example here once spec 0019 gave its roster `manageRadio`,
-    // and Hospitality once spec 0024 gave its roster `manageHospitality`, so
-    // every roster portal department now grants one.)
-    const can = departmentCapabilities("roster", "Finance");
+    // Hospitality once spec 0024 gave its roster `manageHospitality`, and
+    // Finance once spec 0028 scoped `viewGiving` to it. A Finance roster
+    // member still never reaches `viewGiving`: Finance is not in
+    // ROSTER_PORTAL_DEPARTMENTS, so `resolveDepartmentShellRole` gives them no
+    // role at all, the same way Real Estate's roster stays out.)
+    const can = departmentCapabilities("roster", "Education");
     for (const capability of DEPARTMENT_CAPABILITIES) {
       expect(can[capability]).toBe(false);
     }

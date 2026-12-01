@@ -496,6 +496,7 @@ export type BellTarget =
   | { type: "radio_inbox" }
   | { type: "costs" }
   | { type: "system_admin" }
+  | { type: "giving_change"; id: string }
   | null;
 
 /** The caller's first active HOD department, by `departments.order`. */
@@ -555,6 +556,10 @@ async function resolveBellTarget(
       return { type: "radio_inbox" };
     case "costService":
       return { type: "costs" };
+    case "giving_change":
+      // N42 (spec 0028, AC-28): one change, read only. The page itself
+      // re-checks who may open it.
+      return { type: "giving_change", id: deepLink.id };
     case "role_assignment": {
       const id = ctx.db.normalizeId("roleAssignments", deepLink.id);
       const assignment = id ? await ctx.db.get(id) : null;

@@ -1582,4 +1582,106 @@ export default defineSchema({
       })
     ),
   }),
+
+  // ── Spec 0028 — Give and Finance giving settings ───────────────────────────
+  //
+  // Finance owned. Nothing here holds an amount, a giver, or a link between a
+  // user and a payment (AC-31): members give outside the app. Categories and
+  // methods are never deleted, only switched off, so a `givingChanges.entityId`
+  // always resolves.
+
+  // What a member gives towards. `referenceCode` is unique across ALL rows and
+  // `name` among active ones, both enforced in the mutation (no unique
+  // indexes). `updatedAt` doubles as the stale edit token (AC-23).
+  givingCategories: defineTable({
+    name: v.string(),
+    description: v.optional(v.string()),
+    referenceCode: v.string(),
+    sortOrder: v.number(),
+    active: v.boolean(),
+    updatedAt: v.number(),
+  })
+    .index("by_active_sortOrder", ["active", "sortOrder"])
+    .index("by_referenceCode", ["referenceCode"]),
+
+  // A bank account or an MTN or Airtel merchant code. Created switched off;
+  // at most one active per network (checked in `setMethodActive`). `kind`
+  // never changes after creation. `version` goes up on every write and is the
+  // stale edit token (AC-23).
+  givingMethods: defineTable({
+    kind: v.union(v.literal("bank"), v.literal("mtn"), v.literal("airtel")),
+    details: v.union(
+      v.object({
+        kind: v.literal("bank"),
+        bankName: v.string(),
+        accountName: v.string(),
+        accountNumber: v.string(),
+        branch: v.string(),
+        note: v.optional(v.string()),
+      }),
+      v.object({
+        kind: v.union(v.literal("mtn"), v.literal("airtel")),
+        dialPattern: v.string(),
+        payNumber: v.string(),
+        recipientName: v.string(),
+      })
+    ),
+    active: v.boolean(),
+    sortOrder: v.number(),
+    version: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_active", ["active"])
+    .index("by_kind_active", ["kind", "active"]),
+
+  // At most one row. Absent means DEFAULT_REFERENCE_FORMAT at version 0.
+  givingSettings: defineTable({
+    referenceFormat: v.string(),
+    version: v.number(),
+    updatedAt: v.number(),
+  }),
+
+  // The append only change history (FN2-03, AC-24). Written by
+  // `recordGivingChange` in the same transaction as the change, and never
+  // updated or deleted. Values are full, never masked: masking belongs to the
+  // push text only.
+  givingChanges: defineTable({
+    at: v.number(),
+    actorUserId: v.id("users"),
+    actorRole: v.union(
+      v.literal("hod"),
+      v.literal("delegate"),
+      v.literal("system_admin")
+    ),
+    entityType: v.union(
+      v.literal("category"),
+      v.literal("method"),
+      v.literal("settings")
+    ),
+    entityId: v.string(),
+    entityLabel: v.string(),
+    // Set on method rows only, so Change history can split Bank accounts from
+    // Mobile money (AC-25) without reading every method.
+    methodKind: v.optional(
+      v.union(v.literal("bank"), v.literal("mtn"), v.literal("airtel"))
+    ),
+    action: v.union(
+      v.literal("created"),
+      v.literal("updated"),
+      v.literal("switched_on"),
+      v.literal("switched_off"),
+      v.literal("reordered")
+    ),
+    changes: v.array(
+      v.object({
+        field: v.string(),
+        old: v.optional(v.string()),
+        new: v.optional(v.string()),
+      })
+    ),
+    notified: v.boolean(),
+  })
+    .index("by_at", ["at"])
+    .index("by_entityType_at", ["entityType", "at"])
+    .index("by_entityId_at", ["entityId", "at"]),
 });

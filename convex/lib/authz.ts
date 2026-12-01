@@ -1,6 +1,7 @@
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
+  FINANCE_DEPARTMENT_NAME,
   HOSPITALITY_DEPARTMENT_NAME,
   LIBRARY_DEPARTMENT_NAME,
   MEDIA_DEPARTMENT_NAME,
@@ -271,6 +272,14 @@ export const DEPARTMENT_CAPABILITIES = [
   // `resolveDepartmentShellRole` already enforces because Hospitality is in
   // ROSTER_PORTAL_DEPARTMENTS.
   "manageHospitality",
+  // Spec 0028. The fifth scoped capability, and a PAGE gate only. Granted only
+  // inside `Finance`, to the HOD, a delegate and a System Admin (Finance is
+  // not in ROSTER_PORTAL_DEPARTMENTS, so no roster member resolves). It opens
+  // "Giving settings" and "Change history"; it authorizes no write. Every
+  // giving mutation names its allowed roles to `requireGivingRole` in
+  // `convex/lib/giving.ts` instead, because the System Admin is a deliberate
+  // exception there (SRS 4.11.2: switch a method off, nothing else).
+  "viewGiving",
 ] as const;
 
 export type DepartmentCapability = (typeof DEPARTMENT_CAPABILITIES)[number];
@@ -326,6 +335,7 @@ const DEPARTMENT_SCOPED_CAPABILITIES = {
   manageRealEstate: REAL_ESTATE_DEPARTMENT_NAME,
   manageRadio: MEDIA_DEPARTMENT_NAME,
   manageHospitality: HOSPITALITY_DEPARTMENT_NAME,
+  viewGiving: FINANCE_DEPARTMENT_NAME,
 } as const satisfies Partial<Record<DepartmentCapability, string>>;
 
 /**
