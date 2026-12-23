@@ -18,6 +18,7 @@ export * from './constants/settings';
 export * from './constants/hospitality';
 export * from './constants/hospitalityDashboard';
 export * from './constants/giving';
+export * from './constants/superT';
 export * from './enums/user';
 export * from './enums/roles';
 export * from './enums/departments';
