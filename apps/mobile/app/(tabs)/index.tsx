@@ -18,6 +18,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { OfflineBanner } from '@/components/ui/offline-banner';
 import { LiveNowCard } from '@/components/radio/live-now-card';
 import { WelcomeAndVisionCards } from '@/components/home/welcome-vision-cards';
+import { SuperTGateCard } from '@/components/super-t/super-t-gate-card';
 import { ProfileCompletionBanner } from '@/components/profile-completion-banner';
 import { MentorshipBanner } from '@/components/mentorship-banner';
 import { NotificationPermissionBanner } from '@/components/notification-permission-banner';
@@ -375,6 +376,9 @@ function HomeScreenContent() {
 
       {/* Live now (spec 0019, AC-35) — only while the radio is Live */}
       <LiveNowCard />
+
+      {/* The member's Super T gate (spec 0031, AC-19), only while they hold one */}
+      <SuperTGateCard />
 
       {/* Section 1 — Theme banner (annual + monthly, scripture, cover) */}
       {themes && <ThemeBanner themes={themes} />}
