@@ -511,6 +511,26 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index("by_scope_period", ["scope", "periodStart"]),
 
+  // Spec 0029. What the Pastoral team writes for the top of every member's
+  // Home: the Team Leader's welcome with his photo, and the church's vision and
+  // core values (SRS PS1-02, PS1-03, M2-02). At most ONE row; `saveHomeContent`
+  // keeps that true. Every field is optional because an empty section means
+  // "not set" and hides its card on Home (AC-11). `version` is the stale edit
+  // guard (AC-9): an absent row counts as version 0.
+  homeContent: defineTable({
+    teamLeaderName: v.optional(v.string()),
+    welcomeMessage: v.optional(v.string()),
+    // An R2 object key, never a signed URL (AC-7).
+    teamLeaderPhotoKey: v.optional(v.string()),
+    vision: v.optional(v.string()),
+    coreValues: v.array(
+      v.object({ title: v.string(), line: v.optional(v.string()) })
+    ),
+    version: v.number(),
+    updatedAt: v.number(),
+    updatedBy: v.id("users"),
+  }),
+
   // Recurring (or one-off) program slots (Sunday Service, prayer meeting,
   // …). No stored occurrences — the calendar expands these virtually at
   // query time (see convex/lib/recurrence.ts).
@@ -1452,6 +1472,13 @@ export default defineSchema({
     createdAt: v.number(),
     prayedForAt: v.optional(v.number()),
     prayedForBy: v.optional(v.id("users")),
+    // Spec 0029, AC-13. Testimonies only, set once by Media or Pastoral.
+    readOnAirAt: v.optional(v.number()),
+    readOnAirBy: v.optional(v.id("users")),
+    // Spec 0029, AC-14. Set by Pastoral; a hidden item drops out of every
+    // inbox read except Pastoral's own "Show hidden". Unhide clears both.
+    hiddenAt: v.optional(v.number()),
+    hiddenBy: v.optional(v.id("users")),
   })
     .index("by_broadcastId_createdAt", ["broadcastId", "createdAt"])
     .index("by_createdAt", ["createdAt"])

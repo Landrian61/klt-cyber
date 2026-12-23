@@ -922,6 +922,9 @@ export const RADIO_ERROR_CODES = [
   'RADIO_INBOX_RATE_LIMITED',
   'RADIO_INBOX_ITEM_NOT_FOUND',
   'RADIO_INBOX_NOT_PRAYER_REQUEST',
+  // Spec 0029, AC-13, AC-14.
+  'RADIO_INBOX_NOT_TESTIMONY',
+  'RADIO_INBOX_ITEM_HIDDEN',
 ] as const;
 export type RadioErrorCode = (typeof RADIO_ERROR_CODES)[number];
 
@@ -966,7 +969,19 @@ export const RADIO_ERROR_MESSAGES: Record<RadioErrorCode, string> = {
     'You have sent several already this hour. Try again a little later.',
   RADIO_INBOX_ITEM_NOT_FOUND: 'That item no longer exists.',
   RADIO_INBOX_NOT_PRAYER_REQUEST: 'Only a prayer request can be marked prayed for.',
+  RADIO_INBOX_NOT_TESTIMONY: 'Only a testimony can be marked read on air.',
+  RADIO_INBOX_ITEM_HIDDEN: 'That item is hidden. Unhide it first.',
 };
+
+/**
+ * N35 (SRS PS2-05, spec 0029 AC-13): what the sender of a prayer request
+ * reads once someone has prayed for it. Names no person, so the sender never
+ * learns who on the team read their request.
+ */
+export const RADIO_PRAYED_FOR_NOTICE = {
+  title: 'Prayer request',
+  body: 'The pastoral team has prayed for your request.',
+} as const;
 
 /** True only for a code this feature defines. */
 export function isRadioErrorCode(value: string): value is RadioErrorCode {

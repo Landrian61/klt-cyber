@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { ErrorState } from '@/components/ui/error-state';
 import { OfflineBanner } from '@/components/ui/offline-banner';
 import { LiveNowCard } from '@/components/radio/live-now-card';
+import { WelcomeAndVisionCards } from '@/components/home/welcome-vision-cards';
 import { ProfileCompletionBanner } from '@/components/profile-completion-banner';
 import { NotificationPermissionBanner } from '@/components/notification-permission-banner';
 import { useMyAccount } from '@/hooks/use-my-account';
@@ -376,6 +377,10 @@ function HomeScreenContent() {
 
       {/* Section 1 — Theme banner (annual + monthly, scripture, cover) */}
       {themes && <ThemeBanner themes={themes} />}
+
+      {/* The Team Leader's welcome and the vision (spec 0029, AC-11), kept by
+          Pastoral. Each renders only once it has content. */}
+      <WelcomeAndVisionCards />
 
       {/* Join-the-family invitation — sits just below the monthly theme. Shown
           to visitors (and a review-status card to pending users); renders

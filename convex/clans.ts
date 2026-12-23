@@ -1,6 +1,6 @@
 import { query } from "./_generated/server";
 import { v } from "convex/values";
-import { getAdministrationCallerOrNull } from "./lib/authz";
+import { getAdministrationCallerOrNull, getChurchOverviewReaderOrNull } from "./lib/authz";
 import { resolvePhotoUrlForUser } from "./lib/identity";
 import { displayName } from "./lib/roleNotices";
 
@@ -20,7 +20,9 @@ export const listClans = query({
 export const listForAdministration = query({
   args: {},
   handler: async (ctx) => {
-    if (!(await getAdministrationCallerOrNull(ctx))) return null;
+    // Administration authority, or Pastoral's read-only church overview
+    // (spec 0029, AC-16).
+    if (!(await getChurchOverviewReaderOrNull(ctx))) return null;
 
     const clans = await ctx.db.query("clans").withIndex("by_order").collect();
 
