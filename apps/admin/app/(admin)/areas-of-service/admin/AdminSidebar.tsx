@@ -273,7 +273,7 @@ const NAV_GROUPS: NavGroup[] = [
 // The System Admin only group (spec 0011). Kept out of NAV_GROUPS because it
 // is the one group whose visibility is conditional: every other page here is
 // shown to every authorized person and differs only in which *actions* it
-// offers. These two pages are not shown at all to an HOD or delegate, since
+// offers. These pages are not shown at all to an HOD or delegate, since
 // the route group beneath them redirects anyone without the role.
 //
 // Hiding a link is never the guard — the layout redirects and Convex refuses
@@ -282,6 +282,48 @@ const NAV_GROUPS: NavGroup[] = [
 const SYSTEM_ADMIN_GROUP: NavGroup = {
   label: "Platform",
   items: [
+    // Accounts and the audit log moved here from the old separate System
+    // Admin area (spec 0004, System Admin relocation, AC-1, AC-2).
+    {
+      href: "/areas-of-service/admin/accounts",
+      label: "Accounts",
+      icon: (
+        <svg
+          className={iconClass}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="9" cy="8" r="3.5" />
+          <path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5" />
+          <path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.9 2.7 2.6 3 5.2" />
+        </svg>
+      ),
+    },
+    {
+      href: "/areas-of-service/admin/activity",
+      label: "Audit log",
+      icon: (
+        <svg
+          className={iconClass}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+      ),
+    },
     {
       href: "/areas-of-service/admin/analytics",
       label: "Analytics",

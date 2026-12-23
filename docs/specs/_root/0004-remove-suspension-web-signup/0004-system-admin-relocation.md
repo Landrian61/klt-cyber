@@ -4,6 +4,16 @@
 
 The separate `/system-admin` portal area is folded into Administration, per SRS F3-02 and F3-03: there is no separate System Admin portal, Administration shows a System Admin extra pages instead. This moves Accounts (the user directory and detail, including roles) and Audit log (the activity feed), unchanged, into Administration, behind a narrower guard than Administration's own broader access. Content (Themes) stays exactly where it is for now, since its real destination is Pastoral, a later feature not yet designed, and platform analytics and the cost register are a different, later scope feature entirely, not part of this move.
 
+## Changes since this was written (23 December 2026)
+
+The portal moved on before this part was built, so the build follows the same intent with these differences:
+
+- **Paths.** Administration now lives at `/areas-of-service/admin` (`/admin` redirects there). Accounts and Audit log are at `/areas-of-service/admin/accounts` and `/areas-of-service/admin/activity`, read `/admin/...` below as those.
+- **Guard and nav group already exist.** Spec 0011 (platform analytics and costs) built the `admin/(system)/` route group with the System Admin check this spec describes (step 3), and the System Admin only "Platform" nav group with `isSystemAdmin` passed from the layout (step 4). This feature adds Accounts and Audit log to both rather than building them again.
+- **Content (Themes) is no longer here.** Spec 0029 (Pastoral, feature 19) moved Themes to Pastoral's Home content and redirects `/system-admin/content` there. With Content gone, nothing is left under `/system-admin`, so step 7 becomes "remove `/system-admin` entirely" and AC-6 is replaced by spec 0029's own redirect. This branch is built on spec 0029's branch for that reason.
+- **The dashboard no longer throws.** `getDashboardStats` now answers null rather than throwing for a non System Admin, and Administration's dashboard no longer calls `listRecentActivity`. AC-4's bug is already gone; the build still asks for the stats only when the viewer is a System Admin, so an HOD never pays for a read of every account.
+- **AC-7.** The Areas of Service "System Admin" button now opens Accounts directly, and the bell's System Admin role notice opens Administration.
+
 ## Requirements
 
 **User stories**:

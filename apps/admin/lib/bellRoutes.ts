@@ -54,7 +54,8 @@ export function bellHref(target: BellTarget): string | null {
     case "costs":
       return "/areas-of-service/admin/costs";
     case "system_admin":
-      return "/system-admin";
+      // The System Admin pages sit inside Administration now (spec 0004).
+      return "/areas-of-service/admin";
     case "giving_change":
       // N42 (spec 0028, AC-28): one giving change, read only.
       return `/giving-changes/${target.id}`;

@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/shadcn/skeleton";
   fetchAuthQuery(api.profile.getMyAccount) to verify authority before rendering
   anything. Until that Convex round trip resolves, nothing paints — and from
   Kampala that is the slowest hop on the page. A loading.tsx at THIS level
-  (the parent of admin/ and system-admin/) is what covers that window; one
+  (the parent of every portal segment) is what covers that window; one
   placed inside those segments would not, because it only wraps the page and
   the layout still has to resolve first.
 

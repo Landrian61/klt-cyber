@@ -171,7 +171,7 @@ export function AreasOfServiceClient({
           <div className="flex items-center gap-2.5">
             {isSystemAdmin && (
               <Link
-                href="/system-admin"
+                href="/areas-of-service/admin/accounts"
                 className="flex items-center gap-1.5 rounded-full px-4 py-2 font-body text-sm font-semibold text-white/80 ring-1 ring-white/20 transition-colors hover:bg-white/10 hover:text-white"
               >
                 <ShieldCheck className="h-4 w-4" />

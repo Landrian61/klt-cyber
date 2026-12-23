@@ -19,6 +19,15 @@ _Steps derived from 0004-suspension-removal.md and 0004-web-signup-removal.md's 
 - [ ] Attempt Google sign-in on `/sign-in` with a Google account that has no matching `users` row → rejected, "No account found. Create one in the KLT Cyber mobile app first." shown → AC-3 (web sign-up) — blocked, same reason (no Google provider configured in this environment); cannot be exercised until that separate task lands
 - [ ] On mobile, sign up with Google (fresh account) and with email/password → both still create a new visitor as before → AC-4 (web sign-up) — blocked, no device/emulator available; email/password half has indirect support (see Commands)
 
+### System Admin relocation (0004-system-admin-relocation.md)
+
+- [ ] As a System Admin, open `/areas-of-service/admin` → the Platform group shows Accounts, Audit log, Analytics and Costs; Accounts lists the same accounts as before; open one and the roles card and assign role sheet work → AC-1, AC-2
+- [ ] Audit log opens, its filters change the URL and clicking a row opens that account → AC-1
+- [ ] As a System Admin, when some members have no role → the dashboard shows "N members without roles", which opens Accounts filtered to members without roles → AC-3
+- [ ] As an Administration HOD or delegate who is not a System Admin → no Platform group, no members without roles card, dashboard loads without error; visiting `/areas-of-service/admin/accounts` or `/activity` directly lands on `/areas-of-service/admin` → AC-2, AC-4
+- [ ] Visit `/system-admin`, `/system-admin/users`, `/system-admin/users/<id>`, `/system-admin/users?role=member` and `/system-admin/activity` → each lands on its new Administration page, the filter kept → AC-5
+- [ ] On `/areas-of-service`, the System Admin button opens Accounts → AC-7
+
 ## Commands
 
 - [x] `pnpm --filter @klt-cyber/shared test` → all green, no `USER_STATUSES`/`UserStatus`/`accountSchema.status` left anywhere in the repo → AC-5 (suspension) — 30/30 passing, repo-wide grep clean

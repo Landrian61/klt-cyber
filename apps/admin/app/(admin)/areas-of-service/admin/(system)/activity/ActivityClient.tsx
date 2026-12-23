@@ -62,7 +62,7 @@ export function ActivityClient() {
       if (params.get("page") === "1") params.delete("page");
       const qs = params.toString();
       router.replace(
-        qs ? `/system-admin/activity?${qs}` : "/system-admin/activity",
+        qs ? `/areas-of-service/admin/activity?${qs}` : "/areas-of-service/admin/activity",
         { scroll: false }
       );
     },
@@ -168,7 +168,7 @@ export function ActivityClient() {
         rowKey={(row) => row._id}
         onRowClick={(row) => {
           const subjectId = activitySubjectId(row);
-          if (subjectId) router.push(`/system-admin/users/${subjectId}`);
+          if (subjectId) router.push(`/areas-of-service/admin/accounts/${subjectId}`);
         }}
         empty={
           <EmptyState
