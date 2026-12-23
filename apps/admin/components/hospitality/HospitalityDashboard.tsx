@@ -22,6 +22,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Heading } from "@/components/ui/Heading";
 import { SegmentedFilter } from "@/components/ui/FilterBar";
 import { StatCard } from "@/components/ui/StatCard";
+import { SmsCreditCard } from "./sms/SmsCreditCard";
 import { StatGridSkeleton } from "@/components/ui/Skeletons";
 import { CountUp } from "@/components/motion/CountUp";
 import { Reveal } from "@/components/motion/Reveal";
@@ -101,6 +102,10 @@ export function HospitalityDashboard({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {boxed((retry) => <VisitorMixPanel {...panelProps} retry={retry} />)}
         {boxed((retry) => <ClanBalancePanel basePath={basePath} retry={retry} />)}
+      </div>
+      {/* Spec 0033, AC-15: the SMS credit, read every hour. */}
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        <SmsCreditCard href={`${basePath}/sms`} />
       </div>
     </>
   );

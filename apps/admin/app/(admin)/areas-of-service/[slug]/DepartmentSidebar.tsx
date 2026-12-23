@@ -14,6 +14,7 @@ import {
   KeyRound,
   LayoutDashboard,
   MessageSquare,
+  MessageSquareText,
   Network,
   Package,
   Settings,
@@ -136,6 +137,13 @@ const NAV: NavItem[] = [
     icon: Network,
     capability: "manageHospitality",
   },
+  // Spec 0033. Church SMS, in the same group as the visitors it reaches.
+  {
+    segment: "sms",
+    label: "SMS",
+    icon: MessageSquareText,
+    capability: "manageHospitality",
+  },
   {
     segment: "reports",
     label: "Reports",
@@ -167,7 +175,7 @@ const NAV: NavItem[] = [
  * alone at the top and Settings in the footer.
  */
 const HOSPITALITY_GROUPS: { label: string; segments: string[] }[] = [
-  { label: "Welcome and care", segments: ["visitors", "follow-ups", "clan-placement"] },
+  { label: "Welcome and care", segments: ["visitors", "follow-ups", "clan-placement", "sms"] },
   { label: "Insights", segments: ["reports"] },
   { label: "Team", segments: ["roster", "activities", "messages"] },
 ];

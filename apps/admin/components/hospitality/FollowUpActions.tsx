@@ -8,10 +8,8 @@ import {
   CONTACT_NOTE_MAX,
   CONTACT_OUTCOMES,
   CONTACT_OUTCOME_LABELS,
-  HOSPITALITY_MESSAGE_TEMPLATES,
   HOSPITALITY_NOTE_MAX,
   LOGGED_CONTACT_CHANNELS,
-  fillHospitalityTemplate,
   hospitalityContactLinks,
   type ContactOutcome,
   type HospitalityTemplateKey,
@@ -39,6 +37,7 @@ import {
 } from "@/components/shadcn/select";
 import { Button } from "@/components/ui/Button";
 import { hospitalityError } from "./hospitalityErrors";
+import { useSmsWordings } from "./sms/useSmsWordings";
 
 type LoggedChannel = (typeof LOGGED_CONTACT_CHANNELS)[number];
 
@@ -75,7 +74,10 @@ export function ContactActions({
   defaultTemplate?: HospitalityTemplateKey;
   onTapped: (channel: LoggedChannel) => void;
 }) {
-  const [template, setTemplate] = useState<HospitalityTemplateKey>(defaultTemplate);
+  const [template, setTemplate] = useState<string>(defaultTemplate);
+  // The stored wordings, so what the HOD edits is what the team sends from
+  // their own phones too (spec 0033, AC-13).
+  const wordings = useSmsWordings();
   if (!target.phone) {
     return (
       <p className="font-body text-xs text-on-surface-variant">
@@ -85,14 +87,15 @@ export function ContactActions({
   }
 
   // The app invite is for someone without the app yet (H4-02).
-  const templates = (Object.keys(HOSPITALITY_MESSAGE_TEMPLATES) as HospitalityTemplateKey[]).filter(
-    (key) => key !== "app_invite" || !target.hasAccount,
+  const templates = wordings.templates.filter(
+    (row) => row.systemKey !== "app_invite" || !target.hasAccount,
   );
-  const inviteBlocked = template === "app_invite" && !APP_LINK;
-  const message = fillHospitalityTemplate(template, {
+  const chosen = templates.find((row) => row.id === template) ?? templates[0];
+  const inviteBlocked = !APP_LINK && chosen.body.includes("{appLink}");
+  const message = wordings.fill(chosen.body, {
     firstName: target.firstName,
     visitDate:
-      template === "first_visit_thanks" ? target.firstVisitDate : target.lastVisitDate,
+      chosen.systemKey === "first_visit_thanks" ? target.firstVisitDate : target.lastVisitDate,
     appLink: APP_LINK,
   });
   const links = hospitalityContactLinks(target.phone, message);
@@ -105,14 +108,14 @@ export function ContactActions({
         <Label htmlFor={`template-${target.visitorId}`} className="font-body text-xs text-on-surface-variant">
           Message for WhatsApp and SMS
         </Label>
-        <Select value={template} onValueChange={(value) => setTemplate(value as HospitalityTemplateKey)}>
+        <Select value={chosen.id} onValueChange={setTemplate}>
           <SelectTrigger id={`template-${target.visitorId}`} className="w-full sm:max-w-72">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {templates.map((key) => (
-              <SelectItem key={key} value={key}>
-                {HOSPITALITY_MESSAGE_TEMPLATES[key].label}
+            {templates.map((row) => (
+              <SelectItem key={row.id} value={row.id}>
+                {row.label}
               </SelectItem>
             ))}
           </SelectContent>

@@ -139,6 +139,8 @@ export interface VisitorListRow {
   canInvite: boolean;
   /** Has an app account, so may receive an in app message (AC-21). */
   canMessage: boolean;
+  /** A current visitor with a phone kept with consent (spec 0033, AC-3, AC-4). */
+  canSms: boolean;
   /** For the app link template's `{firstName}` (AC-29). */
   firstName: string;
   /**
@@ -244,6 +246,7 @@ export async function visitorListPage(
         contactAllowed: visitor.phone !== undefined,
         canInvite: visitor.kind === "walk_in" && visitor.userId === undefined,
         canMessage: visitor.userId !== undefined,
+        canSms: visitor.listStatus === "active" && visitor.phone !== undefined,
         firstName: visitor.firstName,
         invitePhone:
           visitor.kind === "walk_in" && visitor.userId === undefined
@@ -773,6 +776,8 @@ export async function visitorRecord(
       visitor.kind === "walk_in" &&
       visitor.userId === undefined &&
       visitor.listStatus === "active",
+    // A church SMS needs a current visitor with live consent (spec 0033, AC-3).
+    canSms: visitor.listStatus === "active" && live && visitor.phone !== undefined,
     visits: await Promise.all(
       visits.map(async (visit) => ({
         _id: visit._id,
@@ -805,6 +810,8 @@ export async function visitorRecord(
         note: contact.note,
         at: contact.at,
         byName: await staffName(ctx, contact.byUserId),
+        // Sent by the church through Africa's Talking (spec 0033, AC-7).
+        churchSms: contact.smsMessageId !== undefined,
       }))
     ),
     history: await Promise.all(
