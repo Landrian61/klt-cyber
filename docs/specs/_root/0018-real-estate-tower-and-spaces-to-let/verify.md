@@ -114,7 +114,7 @@ There is one schema push, not two. The four old `facilities` fields are left in 
 
 ## The member app
 
-- [ ] As Vic, open the More panel and tap Tower → the Tower screen opens with two tabs. Before this change the entry did nothing → AC-17
+- [ ] As Vic, open the top-bar menu (the More panel until spec 0035) and tap Tower of Faith → the Tower screen opens with two tabs. Before this change the entry did nothing → AC-17
 - [ ] On a fresh deployment with nothing published, each tab shows its own warm empty state naming what it will hold, not a blank screen and not an endless spinner → AC-17
 - [ ] Throttle the network → each tab shows the loading skeleton, then the content → AC-17
 - [ ] Stop the Convex dev server and reload → each tab shows the shared error state with a working retry → AC-17
