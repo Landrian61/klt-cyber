@@ -1,4 +1,5 @@
 import type { FunctionReturnType } from "convex/server";
+import { PASTORAL_DEPARTMENT_NAME } from "@klt-cyber/shared";
 import type { api } from "@/lib/api";
 import { departmentHref } from "@/lib/departmentRoutes";
 
@@ -47,7 +48,9 @@ export function bellHref(target: BellTarget): string | null {
     case "department":
       return departmentPageHref(target.departmentName, target.page);
     case "radio_inbox":
-      return "/areas-of-service/media/radio-inbox";
+      // N34 goes to Pastoral's HOD and delegates, who can't open Media's
+      // portal, so it opens Pastoral's own inbox page (spec 0029, AC-15).
+      return `${departmentHref(PASTORAL_DEPARTMENT_NAME)}/radio-inbox`;
     case "costs":
       return "/areas-of-service/admin/costs";
     case "system_admin":
