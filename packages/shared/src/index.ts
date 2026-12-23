@@ -21,6 +21,7 @@ export * from './constants/hospitalityDashboard';
 export * from './constants/giving';
 export * from './constants/homeContent';
 export * from './constants/pastoral';
+export * from './constants/superT';
 export * from './enums/user';
 export * from './enums/roles';
 export * from './enums/departments';
