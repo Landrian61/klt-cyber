@@ -20,7 +20,10 @@ import { AnimatedDialogContent } from "@/components/motion/AnimatedDialogContent
 import { churchDateInput, churchTimeInput } from "@/lib/churchTime";
 
 /**
- * Schedule, edit or cancel one department activity (spec 0012, AC-22, AC-25).
+ * Schedule, edit or cancel one department activity (spec 0012, AC-22, AC-25),
+ * or one clan activity from the clan portal (spec 0031, AC-8, AC-9). Both live
+ * in the same table with the same limits, so one form serves both; only the
+ * mutations it calls and the words for who is told differ.
  *
  * The date and the two times are sent as the HOD typed them, and the server
  * reads them as church local time (Africa/Kampala). That is the whole reason
@@ -43,20 +46,34 @@ type Activity = {
   cancelled: boolean;
 };
 
+/** Whose activity this is: a department's, or a clan's. */
+export type ActivityOwner =
+  | { kind: "department"; departmentId: Id<"departments"> }
+  | { kind: "clan"; clanId: Id<"clans"> };
+
 export function ActivityDialog({
-  departmentId,
+  owner,
   activity,
   canCancel,
   onClose,
 }: {
-  departmentId: Id<"departments">;
+  owner: ActivityOwner;
   activity: Activity | null;
   canCancel: boolean;
   onClose: () => void;
 }) {
-  const createActivity = useMutation(api.departmentActivities.createActivity);
-  const updateActivity = useMutation(api.departmentActivities.updateActivity);
-  const cancelActivity = useMutation(api.departmentActivities.cancelActivity);
+  const createDepartmentActivity = useMutation(api.departmentActivities.createActivity);
+  const updateDepartmentActivity = useMutation(api.departmentActivities.updateActivity);
+  const cancelDepartmentActivity = useMutation(api.departmentActivities.cancelActivity);
+  const createClanActivity = useMutation(api.clanPortal.createActivity);
+  const updateClanActivity = useMutation(api.clanPortal.updateActivity);
+  const cancelClanActivity = useMutation(api.clanPortal.cancelActivity);
+  const isClan = owner.kind === "clan";
+  const updateActivity = isClan ? updateClanActivity : updateDepartmentActivity;
+  const cancelActivity = isClan ? cancelClanActivity : cancelDepartmentActivity;
+  const told = isClan
+    ? "the clan's verified members"
+    : "the verified people on your roster";
 
   const [title, setTitle] = useState(activity?.title ?? "");
   const [date, setDate] = useState(
@@ -101,8 +118,7 @@ export function ActivityDialog({
           imageKey: imageKey ?? "",
         });
       } else {
-        await createActivity({
-          departmentId,
+        const fields = {
           title: title.trim(),
           date,
           startTime,
@@ -110,7 +126,12 @@ export function ActivityDialog({
           ...(location.trim() ? { location: location.trim() } : {}),
           ...(description.trim() ? { description: description.trim() } : {}),
           ...(imageKey ? { imageKey } : {}),
-        });
+        };
+        if (owner.kind === "clan") {
+          await createClanActivity({ clanId: owner.clanId, ...fields });
+        } else {
+          await createDepartmentActivity({ departmentId: owner.departmentId, ...fields });
+        }
       }
       onClose();
     } catch (mutationError) {
@@ -192,7 +213,7 @@ export function ActivityDialog({
           <Field
             label="Place (optional)"
             htmlFor="activity-location"
-            hint="Changing this tells the verified people on your roster."
+            hint={`Changing this tells ${told}.`}
           >
             <Input
               id="activity-location"
@@ -243,7 +264,7 @@ export function ActivityDialog({
                   <Field
                     label="Why (optional)"
                     htmlFor="activity-cancel-reason"
-                    hint="The verified people on your roster are told, with this reason."
+                    hint={`${told.charAt(0).toUpperCase()}${told.slice(1)} are told, with this reason.`}
                   >
                     <Input
                       id="activity-cancel-reason"
