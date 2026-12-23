@@ -243,14 +243,14 @@ describe("radioInbox.listByBroadcast (AC-29, AC-38)", () => {
     expect(page?.canMarkPrayedFor).toBe(true);
   });
 
-  it("serves Pastoral's HOD and delegates, read only", async () => {
+  it("serves Pastoral's HOD and delegates, who may mark and hide (spec 0029, AC-13, AC-14)", async () => {
     const { t, depts } = await setup();
     const delegate = await createUser(t, "Pastoraldelegate");
     await grantRole(t, delegate.userId, "department_admin", depts.pastoral);
     as(delegate.authId);
     const page = await t.query(api.radioInbox.listByBroadcast, {});
     expect(page?.groups[0].items).toHaveLength(2);
-    expect(page?.canMarkPrayedFor).toBe(false);
+    expect(page).toMatchObject({ canMarkPrayedFor: true, canMarkReadOnAir: true, canHide: true });
   });
 
   it("returns null to another department, a plain member and a signed out caller", async () => {
@@ -395,7 +395,7 @@ describe("radioInbox.markPrayedFor (AC-29, AC-31)", () => {
     expect(JSON.stringify(log)).not.toContain("Pray for rain");
   });
 
-  it("refuses a testimony and a Pastoral delegate", async () => {
+  it("refuses a testimony, and a member outside Media and Pastoral", async () => {
     const t = testConvex();
     const depts = await seedDepartments(t);
     await goOnAir(t);
@@ -415,12 +415,13 @@ describe("radioInbox.markPrayedFor (AC-29, AC-31)", () => {
       "RADIO_INBOX_NOT_PRAYER_REQUEST"
     );
 
-    const delegate = await createUser(t, "Pastoraldelegate");
-    await grantRole(t, delegate.userId, "department_admin", depts.pastoral);
-    as(delegate.authId);
-    await expect(
-      t.mutation(api.radioInbox.markPrayedFor, { itemId: prayer._id })
-    ).rejects.toThrow();
+    const libraryHod = await createUser(t, "Libraryhod");
+    await grantRole(t, libraryHod.userId, "hod", depts.library);
+    as(libraryHod.authId);
+    await expectCode(
+      t.mutation(api.radioInbox.markPrayedFor, { itemId: prayer._id }),
+      "RADIO_NOT_AUTHORIZED"
+    );
   });
 });
 
@@ -480,5 +481,175 @@ describe("radioInbox.sendInboxDigest (AC-30)", () => {
     const sent = await scheduledNotices(t);
     expect(sent).toHaveLength(2);
     expect(sent[1].body).toBe("1 testimony came in during Morning Glory.");
+  });
+});
+
+/**
+ * Feature 19's part of the inbox (spec 0029, AC-12 to AC-15): N35 to the
+ * sender when a prayer request is prayed for, read on air for testimonies,
+ * and Pastoral's hide and unhide.
+ */
+describe("radio inbox, Pastoral's part (spec 0029)", () => {
+  async function setup() {
+    const t = testConvex();
+    const depts = await seedDepartments(t);
+    const broadcastId = await goOnAir(t);
+    const sender = await createUser(t, "Grace");
+    as(sender.authId);
+    await t.mutation(api.radioInbox.submit, { type: "prayer_request", body: "Pray for my mum" });
+    await t.mutation(api.radioInbox.submit, { type: "testimony", body: "I got the job" });
+    const items = await t.run((ctx) => ctx.db.query("radioInboxItems").collect());
+    const pastoral = await createUser(t, "Pastoralhod");
+    await grantRole(t, pastoral.userId, "hod", depts.pastoral);
+    const media = await createUser(t, "Mediahod");
+    await grantRole(t, media.userId, "hod", depts.media);
+    return {
+      t,
+      depts,
+      broadcastId,
+      sender,
+      pastoral,
+      media,
+      prayer: items.find((i) => i.type === "prayer_request")!,
+      testimony: items.find((i) => i.type === "testimony")!,
+    };
+  }
+
+  async function n35(t: T) {
+    return (await scheduledNotices(t)).filter((n) => n.kind === "N35");
+  }
+
+  it("sends N35 to the sender once, naming no one (AC-13)", async () => {
+    const { t, pastoral, media, prayer, sender } = await setup();
+    as(pastoral.authId);
+    await t.mutation(api.radioInbox.markPrayedFor, { itemId: prayer._id });
+    as(media.authId);
+    await t.mutation(api.radioInbox.markPrayedFor, { itemId: prayer._id });
+
+    const sent = await n35(t);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({
+      title: "Prayer request",
+      body: "The pastoral team has prayed for your request.",
+      audience: { type: "users", userIds: [sender.userId] },
+    });
+    expect(JSON.stringify(sent[0])).not.toContain("Pastoralhod");
+
+    // The first mark stands.
+    const row = await t.run((ctx) => ctx.db.get(prayer._id));
+    expect(row?.prayedForBy).toBe(pastoral.userId);
+  });
+
+  it("sends no N35 to a sender whose account is deleted", async () => {
+    const { t, pastoral, prayer, sender } = await setup();
+    await t.run((ctx) => ctx.db.patch(sender.userId, { deletedAt: T0 }));
+    as(pastoral.authId);
+    await t.mutation(api.radioInbox.markPrayedFor, { itemId: prayer._id });
+    expect(await n35(t)).toHaveLength(0);
+  });
+
+  it("marks a testimony read on air, by Media or Pastoral, keeping the first mark (AC-13)", async () => {
+    const { t, media, pastoral, testimony, prayer } = await setup();
+    as(media.authId);
+    await t.mutation(api.radioInbox.markReadOnAir, { itemId: testimony._id });
+    as(pastoral.authId);
+    await t.mutation(api.radioInbox.markReadOnAir, { itemId: testimony._id });
+    const row = await t.run((ctx) => ctx.db.get(testimony._id));
+    expect(row).toMatchObject({ readOnAirAt: T0, readOnAirBy: media.userId });
+
+    await expectCode(
+      t.mutation(api.radioInbox.markReadOnAir, { itemId: prayer._id }),
+      "RADIO_INBOX_NOT_TESTIMONY"
+    );
+    // Read on air notifies nobody.
+    expect(await n35(t)).toHaveLength(0);
+
+    const page = await t.query(api.radioInbox.listByBroadcast, {});
+    const shown = page!.groups[0].items.find((i) => i._id === testimony._id)!;
+    expect(shown).toMatchObject({ readOnAirByName: "Mediahod Test" });
+  });
+
+  it("hides an item for everyone, and only Pastoral can see or unhide it (AC-14)", async () => {
+    const { t, media, pastoral, prayer, testimony } = await setup();
+
+    as(media.authId);
+    await expect(t.mutation(api.radioInbox.hideItem, { itemId: prayer._id })).rejects.toThrow();
+
+    as(pastoral.authId);
+    await t.mutation(api.radioInbox.hideItem, { itemId: prayer._id });
+
+    // Gone from Media's view, even when Media asks for hidden items.
+    as(media.authId);
+    const mediaPage = await t.query(api.radioInbox.listByBroadcast, { includeHidden: true });
+    expect(mediaPage!.groups[0].items.map((i) => i._id)).toEqual([testimony._id]);
+    expect(mediaPage?.canHide).toBe(false);
+    await expect(t.mutation(api.radioInbox.unhideItem, { itemId: prayer._id })).rejects.toThrow();
+
+    // A hidden prayer request can't be marked, so hiding never notifies.
+    await expectCode(
+      t.mutation(api.radioInbox.markPrayedFor, { itemId: prayer._id }),
+      "RADIO_INBOX_ITEM_HIDDEN"
+    );
+
+    // Pastoral sees it only under "Show hidden", with who hid it.
+    as(pastoral.authId);
+    const plain = await t.query(api.radioInbox.listByBroadcast, {});
+    expect(plain!.groups[0].items).toHaveLength(1);
+    const withHidden = await t.query(api.radioInbox.listByBroadcast, { includeHidden: true });
+    const hidden = withHidden!.groups[0].items.find((i) => i._id === prayer._id)!;
+    expect(hidden).toMatchObject({ hiddenAt: T0, hiddenByName: "Pastoralhod Test" });
+    expect(hidden).not.toHaveProperty("senderName");
+
+    await t.mutation(api.radioInbox.unhideItem, { itemId: prayer._id });
+    as(media.authId);
+    const after = await t.query(api.radioInbox.listByBroadcast, {});
+    expect(after!.groups[0].items).toHaveLength(2);
+  });
+
+  it("drops a broadcast whose only items are hidden, and logs without the sender", async () => {
+    const { t, pastoral, media, prayer, testimony, sender } = await setup();
+    as(pastoral.authId);
+    await t.mutation(api.radioInbox.hideItem, { itemId: prayer._id });
+    await t.mutation(api.radioInbox.hideItem, { itemId: testimony._id });
+    as(media.authId);
+    const page = await t.query(api.radioInbox.listByBroadcast, {});
+    expect(page?.groups).toHaveLength(0);
+
+    const logs = await t.run((ctx) => ctx.db.query("activityLogs").collect());
+    const hides = logs.filter((l) => l.action === "radioInbox.hidden");
+    expect(hides).toHaveLength(2);
+    const json = JSON.stringify(hides);
+    expect(json).not.toContain(sender.userId);
+    expect(json).not.toContain("Pray for my mum");
+  });
+
+  it("leaves hidden items out of the N34 count", async () => {
+    const { t, broadcastId, sender, pastoral } = await setup();
+    const later = T0 + 61 * MIN;
+    vi.setSystemTime(later);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("radioInboxItems", {
+        broadcastId,
+        senderUserId: sender.userId,
+        type: "prayer_request",
+        body: "Hidden one",
+        createdAt: later,
+        hiddenAt: later,
+        hiddenBy: pastoral.userId,
+      });
+      await ctx.db.insert("radioInboxItems", {
+        broadcastId,
+        senderUserId: sender.userId,
+        type: "testimony",
+        body: "Visible one",
+        createdAt: later,
+      });
+    });
+    await t.mutation(internal.radioInbox.sendInboxDigest, {});
+    const digests = (await scheduledNotices(t)).filter((n) => n.kind === "N34");
+    // Setup sent one of each; the hidden prayer request is not counted.
+    expect(digests[digests.length - 1].body).toBe(
+      "1 prayer request and 2 testimonies came in during Morning Glory."
+    );
   });
 });

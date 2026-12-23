@@ -11,6 +11,9 @@ import {
   Download,
   HandCoins,
   History,
+  House,
+  Inbox,
+  Church,
   KeyRound,
   LayoutDashboard,
   MessageSquare,
@@ -156,6 +159,27 @@ const NAV: NavItem[] = [
     label: "Change history",
     icon: History,
     capability: "viewGiving",
+  },
+  // Spec 0029. Pastoral's pages, scoped to `Pastoral` through
+  // `managePastoral` (its HOD, delegates and a System Admin; Pastoral has no
+  // roster portal). Radio Insights joins here with feature 32.
+  {
+    segment: "home-content",
+    label: "Home content",
+    icon: House,
+    capability: "managePastoral",
+  },
+  {
+    segment: "radio-inbox",
+    label: "Radio inbox",
+    icon: Inbox,
+    capability: "managePastoral",
+  },
+  {
+    segment: "church-overview",
+    label: "Church overview",
+    icon: Church,
+    capability: "managePastoral",
   },
   { segment: "settings", label: "Settings", icon: Settings, capability: null },
 ];

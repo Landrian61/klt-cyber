@@ -49,6 +49,9 @@ export function resolveDeepLinkHref(
       // Spec 0031's N30 and N31: your Super T gate. Home shows it on a card.
       return '/(tabs)' as Href;
     case 'radio_broadcast':
+    // Spec 0029's N35: someone prayed for the sender's prayer request. The
+    // Radio tab is where it was sent from; the item id is carried and unused.
+    case 'radio_prayed_for':
       // Spec 0019's N33, a followed program going live: the Radio tab, where
       // the player is. The broadcast id is carried and unused.
       return '/(tabs)/radio' as Href;
