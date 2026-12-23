@@ -503,13 +503,13 @@ Track A. Give clan elders their own portal — members, messages, activities, an
 **Done when:** F3-07: the clan portal link works (today a 404). F3-11: an elder sees all their clan's members, verified and pending, full profiles. F3-14: an elder assigns at most 2 members per gate from their own clan's verified members, deadline Monday 4PM, reminders Sunday 1PM/8PM (SRS §4.4). F3-15: an elder sees which of their clan members listened to each program, by name, in-app only. F3-18: an elder creates/edits/cancels clan activities, verified members notified and reminded, shown on the Year Planner read-only. ST1-02/ST1-03: Media sees empty gates after the deadline and marks a no-show gate not-observed, notifying the elder.
 - [x] Design it (spec): `/architect clan portal and Super T`
 Spec: [0031](../specs/_root/0031-clan-portal-super-t/index.md)
-- [ ] Build it: `/develop clan portal and Super T`
-  - [ ] Portal shell and Members, satisfies AC-1 to AC-5
-  - [ ] Messages and Activities, satisfies AC-6 to AC-11
-  - [ ] Listening, satisfies AC-12
-  - [ ] Super T rota: plan, assigning, N29 to N31 and the Home card, satisfies AC-13 to AC-19
-  - [ ] Super T observation: recording, Media's page, N32 and history, satisfies AC-20 to AC-24
-  - [ ] Tests, satisfies AC-25 to AC-27
+- [x] Build it: `/develop clan portal and Super T`
+  - [x] Portal shell and Members, satisfies AC-1 to AC-5
+  - [x] Messages and Activities, satisfies AC-6 to AC-11
+  - [x] Listening, satisfies AC-12
+  - [x] Super T rota: plan, assigning, N29 to N31 and the Home card, satisfies AC-13 to AC-19
+  - [x] Super T observation: recording, Media's page, N32 and history, satisfies AC-20 to AC-24
+  - [x] Tests, satisfies AC-25 to AC-27
 - [ ] Verify it: `/check verify clan portal and Super T`
 - [ ] Test it: `/test clan portal and Super T`
 - [ ] Review it (fresh model): `/check review clan portal and Super T`
