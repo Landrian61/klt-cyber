@@ -526,14 +526,14 @@ Track Both (pilot fortnight). Get the app store-ready and the church's real cont
 **Done when:** F5-10: app name, icon, splash, identifiers under the church, privacy policy and deletion pages, store privacy questionnaires, screenshots, and review notes explaining the giving flow are all in place. F5-12: Home welcome and vision, weekly programs, broadcast schedule, first devotionals, giving details and department descriptions are real before the pilot; Tower of Faith is completed by Real Estate after appointment.
 - [x] Design it (spec): `/architect store readiness and launch content` (short spec, because a few design choices were open)
 Spec: [0034](../specs/_root/0034-store-readiness-launch-content/index.md)
-- [ ] Build it: `/develop store readiness and launch content`
-  - [ ] Shared policy and URL
-  - [ ] Portal privacy page
-  - [ ] App privacy row
-  - [ ] Store pack
+- [x] Build it: `/develop store readiness and launch content`
+  - [x] Shared policy and URL
+  - [x] Portal privacy page
+  - [x] App privacy row and permission texts
+  - [x] Store pack
 - [ ] Verify it: `/check verify store readiness and launch content`
 - [ ] Document it: `/document store readiness and launch content`
-SRS: F5-10, F5-12
+SRS: F5-10, F5-12 · code in `packages/shared/src/constants/privacy.ts`, `apps/admin/app/(legal)/privacy/`, `apps/mobile/app/settings/index.tsx`, `apps/mobile/app.config.ts`, `docs/store/`
 
 ## Legend
 
