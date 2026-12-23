@@ -16,6 +16,7 @@ import Animated, { FadeInDown, FadeInUp, FadeOut, useReducedMotion } from 'react
 
 import {
   CLAN_UNASSIGNED_COPY,
+  MENTORSHIP_AWAITING_LABEL,
   MENTORSHIP_STATUS_LABEL,
   PROFILE_LIFECYCLE_COPY,
   SETTINGS_COPY,
@@ -446,8 +447,11 @@ export default function ProfileScreen() {
                 <DetailRow
                   label="Mentorship"
                   value={
-                    MENTORSHIP_STATUS_LABEL[profile.mentorshipStatus] ??
-                    profile.mentorshipStatus
+                    // A waiting request reads as awaiting (spec 0030, AC-2).
+                    profile.mentorshipRequestedAt !== undefined
+                      ? MENTORSHIP_AWAITING_LABEL
+                      : (MENTORSHIP_STATUS_LABEL[profile.mentorshipStatus] ??
+                        profile.mentorshipStatus)
                   }
                 />
                 {roleRows}
