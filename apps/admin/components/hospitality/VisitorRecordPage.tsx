@@ -43,6 +43,8 @@ import {
 } from "./FollowUpActions";
 import { JoinAccountCard } from "./JoinAccountCard";
 import { RemoveVisitorDialog } from "./RemoveVisitorDialog";
+import { SendSmsDialog } from "./sms/SendSmsDialog";
+import { SmsHistoryList } from "./sms/SmsHistoryList";
 import { VisitorConsentCard } from "./VisitorConsentCard";
 import { VisitorDetailsCard } from "./VisitorDetailsCard";
 import {
@@ -183,6 +185,7 @@ export function VisitorRecordPage({ visitorId }: { visitorId: Id<"visitors"> }) 
         <JoinAccountCard visitorId={record._id} name={record.displayName} />
       )}
       <ContactsCard record={record} readOnly={readOnly} />
+      <ChurchSmsCard record={record} />
       <HistoryCard record={record} />
 
       <RemoveVisitorDialog
@@ -477,7 +480,9 @@ function ContactsCard({
           {record.contacts.map((contact) => (
             <li key={contact._id} className="space-y-1 py-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="neutral">{CONTACT_CHANNEL_LABELS[contact.channel]}</Badge>
+                <Badge variant="neutral">
+                  {contact.churchSms ? "Church SMS" : CONTACT_CHANNEL_LABELS[contact.channel]}
+                </Badge>
                 {contact.outcome && (
                   <span className="font-body text-sm font-medium text-on-surface">
                     {CONTACT_OUTCOME_LABELS[contact.outcome]}
@@ -494,6 +499,39 @@ function ContactsCard({
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+/**
+ * Church SMS for this visitor (spec 0033, AC-4, AC-11): a Send SMS button
+ * when they can get one and the account is set up, and their last 20
+ * messages with how each went.
+ */
+function ChurchSmsCard({ record }: { record: VisitorRecordData }) {
+  const status = useAuthQuery(api.hospitalitySms.getStatus, {});
+  const rows = useAuthQuery(api.hospitalitySms.listForVisitor, { visitorId: record._id });
+  const [open, setOpen] = useState(false);
+  const canSend = record.canSms && status?.configured === true;
+  if (!canSend && (rows === undefined || rows.length === 0)) return null;
+  return (
+    <section className={SECTION}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <Heading as="h2" size="lg">
+          Church SMS
+        </Heading>
+        {canSend && (
+          <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
+            Send SMS
+          </Button>
+        )}
+      </div>
+      {rows && rows.length > 0 ? (
+        <SmsHistoryList rows={rows} />
+      ) : (
+        <p className="font-body text-sm text-on-surface-variant">No church SMS sent to them yet.</p>
+      )}
+      <SendSmsDialog open={open} onOpenChange={setOpen} visitorIds={[record._id]} />
     </section>
   );
 }
