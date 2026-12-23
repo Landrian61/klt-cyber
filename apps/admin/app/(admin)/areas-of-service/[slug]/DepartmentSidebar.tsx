@@ -162,7 +162,7 @@ const NAV: NavItem[] = [
   },
   // Spec 0029. Pastoral's pages, scoped to `Pastoral` through
   // `managePastoral` (its HOD, delegates and a System Admin; Pastoral has no
-  // roster portal). Radio Insights joins here with feature 32.
+  // roster portal). Spec 0032 adds Radio Insights, the same page as Media's.
   {
     segment: "home-content",
     label: "Home content",
@@ -179,6 +179,12 @@ const NAV: NavItem[] = [
     segment: "church-overview",
     label: "Church overview",
     icon: Church,
+    capability: "managePastoral",
+  },
+  {
+    segment: "radio-insights",
+    label: "Radio Insights",
+    icon: ChartColumn,
     capability: "managePastoral",
   },
   { segment: "settings", label: "Settings", icon: Settings, capability: null },

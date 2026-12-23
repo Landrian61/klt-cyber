@@ -25,6 +25,7 @@ const MODULE_TITLES: [prefix: string, title: string][] = [
   ["/areas-of-service/media/recordings", "Recordings"],
   ["/areas-of-service/media/radio-inbox", "Radio inbox"],
   ["/areas-of-service/media/super-t", "Super T"],
+  ["/areas-of-service/media/insights", "Radio Insights"],
   ["/areas-of-service/media/devotionals", "Devotionals"],
   ["/areas-of-service/media/past-events", "Past events"],
   // The shared department pages Media mounts (spec 0012, AC-3).
