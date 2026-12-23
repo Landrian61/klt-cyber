@@ -38,7 +38,7 @@ _This scope transcribes the already-agreed `spec/BUILD-PLAN.md` into the living 
 | 28 | Notification settings, web bell, images | Week 4 | in-progress |
 | 16 | Give and Finance giving settings | Week 5 | in-progress |
 | 19 | Pastoral: Home content, church overview, Radio inbox | Week 5 | in-progress |
-| 27 | Hospitality SMS (Africa's Talking) | Week 5 | planned |
+| 27 | Hospitality SMS (Africa's Talking) | Week 5 | in-progress |
 | 32 | Radio Insights with PDF and map | Week 5 | planned |
 | 33 | Library dashboard: collection, stock and free content | Week 5 | in-progress |
 | 23 | Clan portal and Super T | Week 6 | planned |
@@ -468,11 +468,22 @@ Track A. Give the Pastoral team the spiritual-voice tools (themes, welcome messa
 Spec: not yet captured
 SRS: PS1-01, PS1-02, PS1-03, PS2-01, PS2-02, PS2-03, PS2-04, PS2-05, PS2-06, PS3-01, PS3-02, PS3-03, PS3-04, PS4-01, R1-09 · code: `convex/themes.ts`, `apps/admin/app/(admin)/system-admin/content/ThemesManager.tsx` (themes editing exists at the wrong location)
 
-### 27. Hospitality SMS (Africa's Talking) · planned · GA
+### 27. Hospitality SMS (Africa's Talking) · in-progress · GA
 Track B. Give Hospitality a real SMS channel for follow-ups and thank-yous, with cost and delivery visibility so nobody sends blind.
 **Done when:** H3-01: SMS goes to one visitor or a selected group, consenting only, with a cost estimate shown before sending. H3-02: the HOD maintains templates with name/visit-date/next-service placeholders and a character counter. H3-03: delivery status shows via Africa's Talking delivery reports. H3-04: remaining credit is visible; the HOD is warned when low. H3-05: a consenting first-time walk-in gets an automatic thank-you SMS the evening after their visit.
-- [ ] Design it (spec): `/architect Hospitality SMS`
-Spec: not yet captured
+- [x] Design it (spec): `/architect Hospitality SMS`
+Spec: [0033](../specs/_root/0033-hospitality-sms/index.md)
+- [ ] Build it: `/develop Hospitality SMS`
+  - [ ] Shared rules
+  - [ ] Schema and backend
+  - [ ] The SMS page
+  - [ ] Sending from Visitors
+  - [ ] Dashboard credit
+  - [ ] Tests
+- [ ] Verify it: `/check verify Hospitality SMS`
+- [ ] Test it: `/test Hospitality SMS`
+- [ ] Review it: `/review Hospitality SMS`
+- [ ] Document it: `/document Hospitality SMS`
 SRS: H3-01, H3-02, H3-03, H3-04, H3-05
 
 ### 32. Radio Insights with PDF and map · planned
