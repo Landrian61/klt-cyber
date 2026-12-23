@@ -19,7 +19,7 @@ You'll want five portal accounts on the dev deployment: the Pastoral HOD, a Past
 - [ ] Welcome: type a name of 81 characters → rejected. Upload a 6 MB photo, then a GIF → each rejected with a plain message. Save a name, a message and a JPEG photo → saved → AC-7, AC-10
 - [ ] Replace the photo → the old object is gone from R2 shortly after (check the bucket or the scheduled function log) → AC-7
 - [ ] Vision: save a vision and three core values, reorder them, remove one, try a thirteenth → the thirteenth is refused → AC-8
-- [ ] Open Home content in two tabs, save in one, then save in the other → "This changed since you opened it. Review the latest and try again." and the form shows the latest → AC-9
+- [ ] Open Home content in two tabs, save in one, then save in the other → "This changed since you opened it. Review the latest and try again." and a "Load the latest" button; nothing you typed is lost until you press it → AC-9
 - [ ] The activity log shows each save with who saved it and which sections changed → AC-9
 
 ### Home on the phone
@@ -46,7 +46,7 @@ You'll want five portal accounts on the dev deployment: the Pastoral HOD, a Past
 - [ ] As the Pastoral HOD, call `roles:assignRole`, `memberProfiles:verifyProfile` and `departmentMemberships:removeDepartmentMember` from the function runner → each refused → AC-3
 
 ### Dashboard
-- [ ] As the Pastoral HOD, the Dashboard shows the five cards: inbox (last 7 days, split by type), themes, without leaders, membership totals, last week's listening. The roster and claims section sits below → AC-20
+- [ ] As the Pastoral HOD, the Dashboard shows the five cards: inbox (last 7 days, split by type), themes, without leaders, membership totals, last week's listening. The shared roster and claims section sits below them → AC-20
 - [ ] Hide an item → the inbox count drops by one → AC-20
 - [ ] Revoke a department's HOD → it appears under "without leaders". A paused department with no HOD never appears → AC-20
 - [ ] On a fresh deployment with no broadcasts, the listening card shows an empty state, not zeros → AC-20
