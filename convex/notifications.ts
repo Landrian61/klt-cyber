@@ -497,6 +497,7 @@ export type BellTarget =
   | { type: "costs" }
   | { type: "system_admin" }
   | { type: "giving_change"; id: string }
+  | { type: "clan_super_t"; clanId: string }
   | null;
 
 /** The caller's first active HOD department, by `departments.order`. */
@@ -560,6 +561,12 @@ async function resolveBellTarget(
       // N42 (spec 0028, AC-28): one change, read only. The page itself
       // re-checks who may open it.
       return { type: "giving_change", id: deepLink.id };
+    case "super_t_elder": {
+      // N29 and N32 (spec 0031): the clan portal's Super T page. The page
+      // itself re-checks that the reader leads this clan.
+      const clanId = ctx.db.normalizeId("clans", deepLink.id);
+      return clanId ? { type: "clan_super_t", clanId } : null;
+    }
     case "role_assignment": {
       const id = ctx.db.normalizeId("roleAssignments", deepLink.id);
       const assignment = id ? await ctx.db.get(id) : null;
