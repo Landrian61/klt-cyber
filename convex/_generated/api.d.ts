@@ -96,6 +96,7 @@ import type * as radio from "../radio.js";
 import type * as radioBroadcasts from "../radioBroadcasts.js";
 import type * as radioFollows from "../radioFollows.js";
 import type * as radioInbox from "../radioInbox.js";
+import type * as radioInsights from "../radioInsights.js";
 import type * as radioPrograms from "../radioPrograms.js";
 import type * as radioRecordings from "../radioRecordings.js";
 import type * as realEstate from "../realEstate.js";
@@ -208,6 +209,7 @@ declare const fullApi: ApiFromModules<{
   radioBroadcasts: typeof radioBroadcasts;
   radioFollows: typeof radioFollows;
   radioInbox: typeof radioInbox;
+  radioInsights: typeof radioInsights;
   radioPrograms: typeof radioPrograms;
   radioRecordings: typeof radioRecordings;
   realEstate: typeof realEstate;
