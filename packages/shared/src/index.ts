@@ -17,6 +17,7 @@ export * from './constants/publicHolidays';
 export * from './constants/directory';
 export * from './constants/settings';
 export * from './constants/privacy';
+export * from './constants/appShell';
 export * from './constants/hospitality';
 export * from './constants/hospitalityDashboard';
 export * from './constants/hospitalitySms';
