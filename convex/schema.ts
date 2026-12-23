@@ -208,6 +208,16 @@ export default defineSchema({
       v.literal("completed")
     ),
     mentorshipProofUrl: v.optional(v.string()), // absent = admin follows up manually
+    // Spec 0030. A verified member's "Completed" is a request Administration
+    // answers; the status stands until it does (F2-14). Present only while a
+    // request waits, and never beside a "completed" status.
+    mentorshipRequestedAt: v.optional(v.number()),
+    // The last "not confirmed" note, shown to the member until they ask again.
+    mentorshipReviewNote: v.optional(v.string()),
+    mentorshipReviewedAt: v.optional(v.number()),
+    mentorshipReviewedBy: v.optional(v.id("users")),
+    // The last monthly N09, so a rerun of the cron sends nothing twice.
+    mentorshipRemindedAt: v.optional(v.number()),
 
     // Clan — Step 5
     clanId: v.optional(v.id("clans")),
@@ -267,7 +277,10 @@ export default defineSchema({
     // Spec 0024, AC-32. Hospitality's clan placement queue: verified profiles
     // oldest `verifiedAt` first. A legacy verified row with no `verifiedAt`
     // sorts first, since an absent value is lowest in index order.
-    .index("by_profileStatus_verifiedAt", ["profileStatus", "verifiedAt"]),
+    .index("by_profileStatus_verifiedAt", ["profileStatus", "verifiedAt"])
+    // Spec 0030: the waiting mentorship requests, oldest first. Absent values
+    // sort first, so the list reads from `gt(0)`.
+    .index("by_mentorshipRequestedAt", ["mentorshipRequestedAt"]),
 
   // Per-level leadership-institute progress. A separate table (not an array on
   // the profile) since proof is tracked per level. No row for a level = not
