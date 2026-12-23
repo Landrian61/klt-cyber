@@ -9,6 +9,7 @@ export * from './constants/departmentShell';
 export * from './constants/library';
 export * from './constants/notifications';
 export * from './constants/profileLifecycle';
+export * from './constants/mentorship';
 export * from './constants/realEstate';
 export * from './constants/radio';
 export * from './constants/churchActivity';
