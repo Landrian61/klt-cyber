@@ -12,6 +12,7 @@ import { internal } from "./_generated/api";
 import {
   canManageChurchAdmin,
   getAdministrationAuthorityOrNull,
+  getPastoralAuthorityOrNull,
   logActivity,
   requireUser,
 } from "./lib/authz";
@@ -1306,7 +1307,16 @@ export const listProfilesForAnalytics = query({
   args: {},
   handler: async (ctx) => {
     // Null when unauthenticated — live subscriptions outlast sign-out.
-    if (!(await getAdministrationAuthorityOrNull(ctx))) return null;
+    // Pastoral reads it too, for the church overview's totals and growth
+    // chart (spec 0029, AC-18); it never lists people, so that stays true.
+    // Pastoral is checked first because the Administration gate throws for a
+    // signed in caller without that authority.
+    if (
+      !(await getPastoralAuthorityOrNull(ctx)) &&
+      !(await getAdministrationAuthorityOrNull(ctx))
+    ) {
+      return null;
+    }
 
     const profiles = await ctx.db.query("memberProfiles").collect();
     const { leadershipByUser, departmentIdsByUser } =

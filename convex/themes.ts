@@ -21,7 +21,7 @@ import { resolveMediaUrl } from "./lib/media";
 const scopeValidator = v.union(v.literal("annual"), v.literal("monthly"));
 
 /** The current theme for a scope, or null. Latest-starting active row wins. */
-async function currentForScope(
+export async function currentForScope(
   ctx: QueryCtx,
   scope: "annual" | "monthly",
   now: number
