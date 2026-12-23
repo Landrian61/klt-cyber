@@ -510,11 +510,11 @@ Track A. Make sure a mentorship-completion claim is confirmed by Administration 
 **Done when:** F2-14: a change to "Completed" waits for Administration to confirm; the previous status stands until then; the member is notified either way. A2-04: Administration confirms or rejects, with an optional note on rejection. F2-15/M2-09: a verified member who hasn't completed mentorship sees a gentle Home banner plus a monthly push, stopping once confirmed.
 - [x] Design it (spec): `/architect mentorship confirmation and reminders`
 Spec: [0030](../specs/_root/0030-mentorship-confirmation-reminders/index.md)
-- [ ] Build it: `/develop mentorship confirmation and reminders`
-  - [ ] Asking end to end: Completed on Edit profile becomes a waiting request with N07, withdraw, the waiting state and note on the phone, satisfies AC-1 to AC-5
-  - [ ] Confirming: the Administration Mentorship page, confirm and not confirmed with N08 and the stale check, satisfies AC-6 to AC-10
-  - [ ] Reminding: the Home card and the monthly N09, satisfies AC-11 to AC-13
-  - [ ] Tests, satisfies AC-14 to AC-16
+- [x] Build it: `/develop mentorship confirmation and reminders`
+  - [x] Asking end to end: Completed on Edit profile becomes a waiting request with N07, withdraw, the waiting state and note on the phone, satisfies AC-1 to AC-5
+  - [x] Confirming: the Administration Mentorship page, confirm and not confirmed with N08 and the stale check, satisfies AC-6 to AC-10
+  - [x] Reminding: the Home card and the monthly N09, satisfies AC-11 to AC-13
+  - [x] Tests, satisfies AC-14 to AC-16
 - [ ] Verify it: `/check verify mentorship confirmation and reminders`
 - [ ] Test it: `/test mentorship confirmation and reminders`
 - [ ] Review it (fresh model): `/check review mentorship confirmation and reminders`

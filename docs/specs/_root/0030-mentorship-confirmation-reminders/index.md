@@ -79,7 +79,7 @@ See [rationale.md](rationale.md).
 
 | Function | File | Gate | Notes |
 |---|---|---|---|
-| `updateMyProfile` | `convex/profile.ts` | the member | "completed" from a verified profile becomes a request (AC-1, AC-2); others unchanged |
+| `updateMyProfile` | `convex/profile.ts` | the member | "completed" from a verified profile becomes a request (AC-1, AC-2); others unchanged; returns `mentorshipRequested: true` only when the save raised a new request |
 | `listMentorshipRequests` | `convex/mentorship.ts` | Administration authority, else null | oldest first, AC-6 fields, certificate URL resolved |
 | `countMentorshipRequests` | `convex/mentorship.ts` | Administration authority, else null | for the sidebar count |
 | `confirmMentorship` | `convex/mentorship.ts` | Administration authority | args `profileId`, `seenRequestedAt` |
@@ -93,20 +93,21 @@ See [rationale.md](rationale.md).
 | "Completed, awaiting confirmation" | `memberProfiles.mentorshipRequestedAt` present |
 | Note on Edit profile | `memberProfiles.mentorshipReviewNote` |
 | Mentorship page rows | profiles on `by_mentorshipRequestedAt` with the field set; clan name from `clans`; certificate from `mentorshipProofUrl` through `resolveMediaUrl` |
-| Home card | `profile.getMyProfileStatus`: `profileStatus` verified, `mentorshipStatus` not completed, no `mentorshipRequestedAt` |
-| Reminder audience | `memberProfiles.by_profileStatus` verified, the same three conditions, `mentorshipRemindedAt` older than 20 days or absent, user not deleted |
+| Home card | `profile.getMyAccount`'s profile, through the shared `needsMentorshipNudge`: `profileStatus` verified, `mentorshipStatus` not completed, no `mentorshipRequestedAt` |
+| Reminder audience | `memberProfiles.by_profileStatus` verified, the same `needsMentorshipNudge` rule, `mentorshipRemindedAt` older than 20 days or absent, user not deleted or suspended |
 
 **Key invariants**:
 - A member's own action never sets `mentorshipStatus` to "completed" on a verified profile; only `confirmMentorship` does (and `verifyProfile` for a profile being verified, as today).
 - A request and a confirmed status never exist together.
 - A reminder never goes to someone with a request waiting or a confirmed status.
+- Both Edit profile surfaces (the app and the portal's Account settings) show Completed while a request waits and send `mentorshipStatus` only when the member changed it, so saving another field never withdraws a request.
 
 **Security model**:
 
 | Action | Member (own) | Administration HOD / delegate | System Admin | Anyone else |
 |---|---|---|---|---|
 | Ask, withdraw | Yes (verified) | own only | own only | own only |
-| List, confirm, not confirmed | No | Yes | Yes | No |
+| List, confirm, not confirmed | No | Yes | Yes | No (list and count read null) |
 
 **Configuration required**: none. No new environment variable or native dependency.
 
