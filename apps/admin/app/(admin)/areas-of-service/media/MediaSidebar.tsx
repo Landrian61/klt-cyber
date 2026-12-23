@@ -5,8 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CalendarClock,
+  ChartColumn,
   CalendarDays,
   Disc3,
+  Flame,
   Inbox,
   LayoutDashboard,
   MessageSquare,
@@ -98,6 +100,20 @@ const NAV_GROUPS: NavGroup[] = [
         label: "Radio inbox",
         capability: "manageRadio",
         icon: <Inbox className={iconClass} />,
+      },
+      {
+        // Spec 0031, AC-21 to AC-24: the week's 24 Super T gates.
+        href: "/areas-of-service/media/super-t",
+        label: "Super T",
+        capability: "manageRadio",
+        icon: <Flame className={iconClass} />,
+      },
+      {
+        // Spec 0032, AC-2: totals of in-app listening, never a person.
+        href: "/areas-of-service/media/insights",
+        label: "Insights",
+        capability: "manageRadio",
+        icon: <ChartColumn className={iconClass} />,
       },
     ],
   },

@@ -39,9 +39,9 @@ _This scope transcribes the already-agreed `spec/BUILD-PLAN.md` into the living 
 | 16 | Give and Finance giving settings | Week 5 | in-progress |
 | 19 | Pastoral: Home content, church overview, Radio inbox | Week 5 | in-progress |
 | 27 | Hospitality SMS (Africa's Talking) | Week 5 | planned |
-| 32 | Radio Insights with PDF and map | Week 5 | planned |
+| 32 | Radio Insights with PDF and map | Week 5 | in-progress |
 | 33 | Library dashboard: collection, stock and free content | Week 5 | in-progress |
-| 23 | Clan portal and Super T | Week 6 | planned |
+| 23 | Clan portal and Super T | Week 6 | in-progress |
 | 29 | Mentorship confirmation and reminders | Week 6 | planned |
 | 30 | Google sign-in | Week 6 | in-progress |
 | 21 | Store readiness and launch content | Pilot | planned |
@@ -464,9 +464,20 @@ SRS: M9-01, M9-02, M9-03, M9-04, M9-05, M9-06, M9-07, M9-08, FN1-01, FN1-02, FN1
 ### 19. Pastoral: Home content, church overview, Radio inbox · in-progress · GA
 Track A. Give the Pastoral team the spiritual-voice tools (themes, welcome message, vision) and a read-only view across the whole church, without any Administration powers.
 **Done when:** PS1-01: annual/monthly themes move from `/system-admin` to Pastoral, warning when next month has none. PS1-02/PS1-03: the Team Leader's welcome/photo and the vision/core values are editable here (M2-02). PS2-01/PS2-02: prayer requests are always anonymous; testimonies carry the sender's name. PS2-03: Pastoral and Media see requests/testimonies arrive live, grouped by broadcast. PS3-01/PS3-02: every department and clan visible read-only, including contact details.
-- [ ] Design remaining work (spec): `/architect Pastoral home and church overview`
-Spec: not yet captured
-SRS: PS1-01, PS1-02, PS1-03, PS2-01, PS2-02, PS2-03, PS2-04, PS2-05, PS2-06, PS3-01, PS3-02, PS3-03, PS3-04, PS4-01, R1-09 · code: `convex/themes.ts`, `apps/admin/app/(admin)/system-admin/content/ThemesManager.tsx` (themes editing exists at the wrong location)
+- [x] Design remaining work (spec): `/architect Pastoral home and church overview`
+Spec: [0029](../specs/_root/0029-pastoral-home-overview-inbox/index.md)
+- [x] Build it: `/develop Pastoral home and church overview`
+  - [x] Thin thread: Home content end to end, from the shared schema and the `managePastoral` capability to the Welcome and Our vision cards on Home, satisfies AC-1, AC-2, AC-7 to AC-11
+  - [x] Themes move to Pastoral, with the next month warning and the `/system-admin/content` redirect, satisfies AC-4 to AC-6
+  - [x] Radio inbox for Pastoral: read on air, hide and unhide, prayed for widened, N34 routed, satisfies AC-12 to AC-15
+  - [x] Church overview: departments, clans, rosters, clan lists and membership, read-only, satisfies AC-3, AC-16 to AC-18
+  - [x] Pastoral dashboard with the five cards, satisfies AC-20
+  - [x] Permission and privacy tests, satisfies AC-21 to AC-23
+- [ ] Verify it: `/check verify Pastoral home and church overview`
+- [ ] Test it: `/test Pastoral home and church overview`
+- [ ] Review it (fresh model): `/check review Pastoral home and church overview`
+- [ ] Document it: `/document Pastoral home and church overview`
+SRS: PS1-01, PS1-02, PS1-03, PS2-01, PS2-02, PS2-03, PS2-04, PS2-05, PS2-06, PS3-01, PS3-02, PS3-03, PS3-04, PS4-01, R1-09 · code: `convex/homeContent.ts`, `convex/pastoral.ts`, `convex/themes.ts`, `convex/radioInbox.ts`, `apps/admin/components/pastoral/`, `apps/mobile/components/home/welcome-vision-cards.tsx`, `apps/mobile/app/welcome.tsx`
 
 ### 27. Hospitality SMS (Africa's Talking) · planned · GA
 Track B. Give Hospitality a real SMS channel for follow-ups and thank-yous, with cost and delivery visibility so nobody sends blind.
@@ -475,11 +486,22 @@ Track B. Give Hospitality a real SMS channel for follow-ups and thank-yous, with
 Spec: not yet captured
 SRS: H3-01, H3-02, H3-03, H3-04, H3-05
 
-### 32. Radio Insights with PDF and map · planned
+### 32. Radio Insights with PDF and map · in-progress
 Track B. Give Media, Pastoral and the System Admin the analytics view over everything Radio and Super T produce — filtered, exportable, and never showing a named individual.
 **Done when:** RI1-01/RI1-03: listeners live right now, total listening hours/unique listeners/average time, programs ranked. RI1-06: Super T observation by clan. RI1-07: a world map of listening totals by city only, from connection-derived location, never an individual's location. RI1-08: a PDF export in the system's theme, filters and dates printed. RI1-09: totals and breakdowns only, never named individuals (NF-02).
-- [ ] Design it (spec): `/architect Radio Insights`
-Spec: not yet captured
+- [x] Design it (spec): `/architect Radio Insights`
+Spec: [0032](../specs/_root/0032-radio-insights/index.md)
+- [ ] Build it: `/develop Radio Insights`
+  - [x] Shared counting
+  - [x] Backend
+  - [x] The page
+  - [x] PDF
+  - [ ] Map (waits on the map decision)
+  - [x] Tests
+- [ ] Verify it: `/check verify Radio Insights`
+- [ ] Test it: `/test Radio Insights`
+- [ ] Review it: `/review Radio Insights`
+- [ ] Document it: `/document Radio Insights`
 SRS: RI1-01, RI1-02, RI1-03, RI1-04, RI1-05, RI1-06, RI1-07, RI1-08, RI1-09
 
 ### 33. Library dashboard: collection, stock and free content · in-progress
@@ -498,11 +520,22 @@ SRS: L1-01, L1-04, L3-01, L3-03, 4.7.1, 4.13.3 (both amended by this feature) ·
 
 ## Week 6
 
-### 23. Clan portal and Super T · planned · GA
+### 23. Clan portal and Super T · in-progress · GA
 Track A. Give clan elders their own portal — members, messages, activities, and running the 24-hour Super T prayer rota — the last major piece that depends on Radio (feature 20) being live first.
 **Done when:** F3-07: the clan portal link works (today a 404). F3-11: an elder sees all their clan's members, verified and pending, full profiles. F3-14: an elder assigns at most 2 members per gate from their own clan's verified members, deadline Monday 4PM, reminders Sunday 1PM/8PM (SRS §4.4). F3-15: an elder sees which of their clan members listened to each program, by name, in-app only. F3-18: an elder creates/edits/cancels clan activities, verified members notified and reminded, shown on the Year Planner read-only. ST1-02/ST1-03: Media sees empty gates after the deadline and marks a no-show gate not-observed, notifying the elder.
-- [ ] Design it (spec): `/architect clan portal and Super T`
-Spec: not yet captured
+- [x] Design it (spec): `/architect clan portal and Super T`
+Spec: [0031](../specs/_root/0031-clan-portal-super-t/index.md)
+- [x] Build it: `/develop clan portal and Super T`
+  - [x] Portal shell and Members, satisfies AC-1 to AC-5
+  - [x] Messages and Activities, satisfies AC-6 to AC-11
+  - [x] Listening, satisfies AC-12
+  - [x] Super T rota: plan, assigning, N29 to N31 and the Home card, satisfies AC-13 to AC-19
+  - [x] Super T observation: recording, Media's page, N32 and history, satisfies AC-20 to AC-24
+  - [x] Tests, satisfies AC-25 to AC-27
+- [ ] Verify it: `/check verify clan portal and Super T`
+- [ ] Test it: `/test clan portal and Super T`
+- [ ] Review it (fresh model): `/check review clan portal and Super T`
+- [ ] Document it: `/document clan portal and Super T`
 SRS: F3-07, F3-11, F3-12, F3-13, F3-14, F3-15, F3-18, ST1-01, ST1-02, ST1-03, ST1-04, ST1-05, M8-02
 
 ### 29. Mentorship confirmation and reminders · planned

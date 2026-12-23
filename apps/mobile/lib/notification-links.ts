@@ -45,7 +45,13 @@ export function resolveDeepLinkHref(
       // group's heading on the Updates tab. The id is carried for
       // completeness and unused, the same way 'profile' carries one.
       return '/(tabs)/updates' as Href;
+    case 'super_t_gate':
+      // Spec 0031's N30 and N31: your Super T gate. Home shows it on a card.
+      return '/(tabs)' as Href;
     case 'radio_broadcast':
+    // Spec 0029's N35: someone prayed for the sender's prayer request. The
+    // Radio tab is where it was sent from; the item id is carried and unused.
+    case 'radio_prayed_for':
       // Spec 0019's N33, a followed program going live: the Radio tab, where
       // the player is. The broadcast id is carried and unused.
       return '/(tabs)/radio' as Href;
@@ -73,6 +79,9 @@ export function resolveDeepLinkHref(
     // Spec 0028's N42, a giving detail changed: the full change is read on
     // the portal's /giving-changes page.
     case 'giving_change':
+    // Spec 0031's N29 and N32, to a clan elder: the clan's Super T page on
+    // the portal.
+    case 'super_t_elder':
       // Work done on the web portal. The screen explains what is waiting and
       // links there; the id is not needed to say that.
       return `/portal-work?type=${deepLink.type}` as Href;

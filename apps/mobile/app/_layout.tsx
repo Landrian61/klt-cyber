@@ -167,6 +167,7 @@ function RootLayoutInner() {
           <Stack.Screen name="radio-follows" />
           <Stack.Screen name="program-detail" />
           <Stack.Screen name="devotionals" />
+          <Stack.Screen name="welcome" />
           <Stack.Screen name="events" />
           <Stack.Screen name="event-detail" />
           <Stack.Screen name="item-detail" />

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { fetchAuthQuery } from "@/lib/auth-server";
-import { api, type Id } from "@/lib/api";
+import { api } from "@/lib/api";
 import { ErrorState } from "@/components/ui/ErrorState";
 import {
   AreasOfServiceClient,
@@ -72,28 +72,28 @@ export default async function AreasOfServicePage() {
     iconKey: departmentIconKey(department.name),
   }));
 
-  const clanIds = [
-    ...new Set(
-      activeRoles
-        .filter((role) => role.roleType === "clan_elder" && role.clanId)
-        .map((role) => role.clanId as Id<"clans">)
-    ),
-  ];
-  let clans;
+  // The clans this caller may lead from the portal: the ones they are elder
+  // of, or every clan for the System Admin (spec 0031, AC-2). Asked only when
+  // the caller holds one of those roles, so nobody else pays for the query.
+  const isSystemAdmin = activeRoles.some(
+    (role) => role.roleType === "system_admin"
+  );
+  const leadsAClan = activeRoles.some((role) => role.roleType === "clan_elder");
+  let myClans;
   try {
-    clans = clanIds.length > 0 ? await fetchAuthQuery(api.clans.listClans) : [];
+    myClans =
+      isSystemAdmin || leadsAClan
+        ? await fetchAuthQuery(api.clanPortal.listMyClans)
+        : [];
   } catch {
     return OFFLINE_FALLBACK;
   }
-  const clanNameById = new Map(clans.map((clan) => [clan._id, clan.name]));
 
-  const clanTiles: ClanTile[] = activeRoles
-    .filter((role) => role.roleType === "clan_elder")
-    .map((role) => ({
-      id: role._id,
-      clanName: clanNameById.get(role.clanId as Id<"clans">) ?? "—",
-      href: `/elder/${role.clanId}`,
-    }));
+  const clanTiles: ClanTile[] = (myClans ?? []).map((clan) => ({
+    id: clan._id,
+    clanName: clan.name,
+    href: `/elder/${clan._id}`,
+  }));
 
   if (
     departments.length === 0 &&
@@ -104,9 +104,6 @@ export default async function AreasOfServicePage() {
   }
 
   const displayName = user.firstName ?? user.email;
-  const isSystemAdmin = activeRoles.some(
-    (role) => role.roleType === "system_admin"
-  );
 
   return (
     <AreasOfServiceClient

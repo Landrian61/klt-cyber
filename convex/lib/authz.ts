@@ -280,6 +280,13 @@ export const DEPARTMENT_CAPABILITIES = [
   // `convex/lib/giving.ts` instead, because the System Admin is a deliberate
   // exception there (SRS 4.11.2: switch a method off, nothing else).
   "viewGiving",
+  // Spec 0029. The sixth scoped capability. Granted only inside `Pastoral`, to
+  // its HOD, a delegate and a System Admin. Pastoral is not in
+  // ROSTER_PORTAL_DEPARTMENTS, so no Pastoral roster member resolves a shell
+  // role and none holds it, which is SRS 4.12.1's permission table. It opens
+  // Home content, Radio inbox and Church overview, and every function behind
+  // those pages re-checks it through `requirePastoralAuthority`.
+  "managePastoral",
 ] as const;
 
 export type DepartmentCapability = (typeof DEPARTMENT_CAPABILITIES)[number];
@@ -336,6 +343,7 @@ const DEPARTMENT_SCOPED_CAPABILITIES = {
   manageRadio: MEDIA_DEPARTMENT_NAME,
   manageHospitality: HOSPITALITY_DEPARTMENT_NAME,
   viewGiving: FINANCE_DEPARTMENT_NAME,
+  managePastoral: PASTORAL_DEPARTMENT_NAME,
 } as const satisfies Partial<Record<DepartmentCapability, string>>;
 
 /**
@@ -800,6 +808,67 @@ export async function pastoralLeaderIds(
         .map((r) => r.userId)
     ),
   ];
+}
+
+// ── Pastoral authority (spec 0029) ───────────────────────────────────────
+// `managePastoral` is scoped like `manageRadio`: there is one Pastoral
+// department and its functions are not called with a departmentId, so these
+// helpers resolve it by name and ask the same matrix every scoped capability
+// goes through. System Admin, Pastoral's HOD, a Pastoral delegate; nobody else.
+
+/** Whether a user holds `managePastoral` (AC-1). */
+export async function hasPastoralAuthority(
+  ctx: QueryCtx | MutationCtx,
+  userId: Id<"users">
+): Promise<boolean> {
+  const deptId = await getPastoralDepartmentId(ctx);
+  if (!deptId) return isActiveSystemAdmin(ctx, userId);
+  const role = await resolveDepartmentShellRole(ctx, userId, deptId);
+  if (!role) return false;
+  return departmentCapabilities(role, PASTORAL_DEPARTMENT_NAME).managePastoral;
+}
+
+/** The caller, when they hold `managePastoral`. Throws otherwise. */
+export async function requirePastoralAuthority(
+  ctx: QueryCtx | MutationCtx
+): Promise<Doc<"users">> {
+  const user = await requireUser(ctx);
+  if (!(await hasPastoralAuthority(ctx, user._id))) {
+    throw new Error("Not authorized to manage Pastoral's pages");
+  }
+  return user;
+}
+
+/**
+ * The caller when they hold `managePastoral`, else null, never throwing, so a
+ * Pastoral page's query returns null to anyone else and survives the
+ * reactive teardown on sign out.
+ */
+export async function getPastoralAuthorityOrNull(
+  ctx: QueryCtx | MutationCtx
+): Promise<Doc<"users"> | null> {
+  const user = await getCurrentUser(ctx);
+  if (!user) return null;
+  return (await hasPastoralAuthority(ctx, user._id)) ? user : null;
+}
+
+/**
+ * The church-wide READ gate (spec 0029, AC-3, AC-16 to AC-18): Administration
+ * authority, or Pastoral authority. Resolves null rather than throwing for
+ * anyone else, so the reads it guards keep their reactive-null contract.
+ *
+ * Deliberately a separate helper and NOT a widening of
+ * `getAdministrationAuthorityOrNull`: that one also guards Administration's
+ * writes (verify, send back, assign, revoke), and SRS PS3-02 gives Pastoral
+ * the whole church read-only. Only queries call this; no mutation may.
+ */
+export async function getChurchOverviewReaderOrNull(
+  ctx: QueryCtx | MutationCtx
+): Promise<Doc<"users"> | null> {
+  const user = await getCurrentUser(ctx);
+  if (!user) return null;
+  if (await holdsAdministrationAuthority(ctx, user)) return user;
+  return (await hasPastoralAuthority(ctx, user._id)) ? user : null;
 }
 
 // ── Portal access (spec 0006) ─────────────────────────────────────────────

@@ -1,7 +1,7 @@
 import { query } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { PAUSED_DEPARTMENTS } from "@klt-cyber/shared";
-import { getAdministrationCallerOrNull } from "./lib/authz";
+import { getChurchOverviewReaderOrNull } from "./lib/authz";
 import { resolvePhotoUrlForUser } from "./lib/identity";
 import { displayName } from "./lib/roleNotices";
 
@@ -28,7 +28,9 @@ const PAUSED: readonly string[] = PAUSED_DEPARTMENTS;
 export const listForAdministration = query({
   args: {},
   handler: async (ctx) => {
-    if (!(await getAdministrationCallerOrNull(ctx))) return null;
+    // Administration authority, or Pastoral's read-only church overview
+    // (spec 0029, AC-16). Read only: no Pastoral write follows from this.
+    if (!(await getChurchOverviewReaderOrNull(ctx))) return null;
 
     const departments = await ctx.db
       .query("departments")

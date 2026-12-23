@@ -141,6 +141,7 @@ describe("departmentCapabilities", () => {
     "manageRadio",
     "manageHospitality",
     "viewGiving",
+    "managePastoral",
   ];
   const SHELL_CAPABILITIES = DEPARTMENT_CAPABILITIES.filter(
     (c) => !DEPARTMENT_SCOPED.includes(c)
@@ -181,6 +182,18 @@ describe("departmentCapabilities", () => {
       for (const name of ["Media", "Finance", "Administration"]) {
         expect(departmentCapabilities(role, name).manageLibrary).toBe(false);
       }
+    }
+  });
+
+  it("grants managePastoral inside Pastoral only (spec 0029, AC-1)", () => {
+    // A Pastoral roster member never resolves a shell role (Pastoral is not a
+    // roster portal department), so only these three ever reach the check.
+    for (const role of ["system_admin", "hod", "delegate"] as const) {
+      expect(departmentCapabilities(role, "Pastoral").managePastoral).toBe(true);
+      for (const name of ["Media", "Administration", LIBRARY_DEPARTMENT_NAME]) {
+        expect(departmentCapabilities(role, name).managePastoral).toBe(false);
+      }
+      expect(departmentCapabilities(role).managePastoral).toBe(false);
     }
   });
 

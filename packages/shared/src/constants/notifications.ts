@@ -201,6 +201,10 @@ export const PORTAL_WORK_TYPES = [
   // Spec 0028. N42's alert: a giving detail changed. The full, unmasked change
   // is read on the portal's /giving-changes page.
   'giving_change',
+  // Spec 0031. N29 (a clan's Super T gates are still empty) and N32 (a gate
+  // was marked not observed) go to the clan's elder, whose Super T page is on
+  // the portal.
+  'super_t_elder',
 ] as const;
 
 export type PortalWorkType = (typeof PORTAL_WORK_TYPES)[number];
@@ -238,5 +242,9 @@ export const PORTAL_WORK_COPY: Record<PortalWorkType, { title: string; body: str
   giving_change: {
     title: 'Giving details changed',
     body: 'Someone changed how members give: a payment detail, a method switched on or off, or the bank reference format. Open the alert in the web portal bell to see exactly what changed and who did it.',
+  },
+  super_t_elder: {
+    title: 'Your clan\'s Super T needs you',
+    body: "Your clan's Super T gates are given out, and their record kept, on the clan portal's Super T page. Open the web portal to see who is praying when.",
   },
 };

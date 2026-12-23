@@ -27,7 +27,6 @@ import { DepartmentSwitcher } from "@/components/admin/DepartmentSwitcher";
 const MODULE_TITLES: [prefix: string, title: string][] = [
   ["/system-admin/users", "Users"],
   ["/system-admin/activity", "Activity"],
-  ["/system-admin/content", "Content"],
   ["/system-admin", "Dashboard"],
 ];
 
