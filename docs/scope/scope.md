@@ -473,18 +473,18 @@ Track B. Give Hospitality a real SMS channel for follow-ups and thank-yous, with
 **Done when:** H3-01: SMS goes to one visitor or a selected group, consenting only, with a cost estimate shown before sending. H3-02: the HOD maintains templates with name/visit-date/next-service placeholders and a character counter. H3-03: delivery status shows via Africa's Talking delivery reports. H3-04: remaining credit is visible; the HOD is warned when low. H3-05: a consenting first-time walk-in gets an automatic thank-you SMS the evening after their visit.
 - [x] Design it (spec): `/architect Hospitality SMS`
 Spec: [0033](../specs/_root/0033-hospitality-sms/index.md)
-- [ ] Build it: `/develop Hospitality SMS`
-  - [ ] Shared rules
-  - [ ] Schema and backend
-  - [ ] The SMS page
-  - [ ] Sending from Visitors
-  - [ ] Dashboard credit
-  - [ ] Tests
+- [x] Build it: `/develop Hospitality SMS`
+  - [x] Shared rules
+  - [x] Schema and backend
+  - [x] The SMS page
+  - [x] Sending from Visitors
+  - [x] Dashboard credit
+  - [x] Tests
 - [ ] Verify it: `/check verify Hospitality SMS`
 - [ ] Test it: `/test Hospitality SMS`
 - [ ] Review it: `/review Hospitality SMS`
 - [ ] Document it: `/document Hospitality SMS`
-SRS: H3-01, H3-02, H3-03, H3-04, H3-05
+SRS: H3-01, H3-02, H3-03, H3-04, H3-05 · code in `convex/hospitalitySms.ts`, `convex/hospitalitySmsHttp.ts`, `convex/lib/africasTalking.ts`, `convex/hospitalitySms.test.ts`, `packages/shared/src/constants/hospitalitySms.ts`, `apps/admin/components/hospitality/sms/` · nothing is sent until the Africa's Talking settings in the spec's Configuration list exist
 
 ### 32. Radio Insights with PDF and map · planned
 Track B. Give Media, Pastoral and the System Admin the analytics view over everything Radio and Super T produce — filtered, exportable, and never showing a named individual.

@@ -10,7 +10,7 @@ Hands-on checks on a deployment with a sandbox Africa's Talking account (`AT_USE
 ## Sending
 - [ ] Add a walk in with a sandbox phone and consent. On Visitors, the row has a choose box; choose it → the bar offers Send SMS → AC-4
 - [ ] In the dialog pick Checking in → the counter shows characters and parts; add an emoji → it switches to Unicode and the parts go up → AC-5, AC-14
-- [ ] Press Next → the confirm step shows 1 message, the parts, "Set a price per part…" and the credit → AC-5
+- [ ] Press Review and send → the confirm step shows 1 message, the parts, "Set a price per part…" and the credit → AC-5
 - [ ] Set a price per part in Settings, send again → the estimate shows shillings → AC-5, AC-18
 - [ ] Send → the simulator shows the message with the name and visit date filled in; History shows it Sent, then Delivered after the report → AC-7, AC-9, AC-10, AC-11
 - [ ] The visitor's record shows the SMS in its history and the contact list → AC-7, AC-11
@@ -31,7 +31,7 @@ Hands-on checks on a deployment with a sandbox Africa's Talking account (`AT_USE
 - [ ] Turn the thank you off in Settings and repeat with another walk in → none → AC-17, AC-18
 
 ## Privacy
-- [ ] Remove a walk in who got an SMS → History shows "A removed visitor" with an empty text → AC-19
+- [ ] Remove a walk in who got an SMS → History shows "Removed visitor" with an empty text → AC-19
 - [ ] Post to `/sms/delivery-report` with a wrong token → 403 → AC-10
 
 ## Automated
