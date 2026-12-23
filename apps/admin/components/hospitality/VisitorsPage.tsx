@@ -14,6 +14,7 @@ import {
   VISIT_COUNT_BUCKETS,
   VISIT_COUNT_BUCKET_LABELS,
   IN_APP_MESSAGE_MAX_RECIPIENTS,
+  SMS_MAX_RECIPIENTS,
   kampalaToday,
   type AgeBracket,
   type FollowUpStatus,
@@ -24,6 +25,7 @@ import {
 
 import { api, type Id } from "@/lib/api";
 import { useAuthPaginatedQuery } from "@/lib/useAuthPaginatedQuery";
+import { useAuthQuery } from "@/lib/useAuthQuery";
 import { Badge } from "@/components/shadcn/badge";
 import { Checkbox } from "@/components/shadcn/checkbox";
 import { Label } from "@/components/shadcn/label";
@@ -46,6 +48,7 @@ import { AddWalkInDialog } from "./AddWalkInDialog";
 import { NotYetMembersList } from "./NotYetMembersList";
 import { SendAppLinkButton } from "./SendAppLink";
 import { SendInAppMessageDialog } from "./SendInAppMessageDialog";
+import { SendSmsDialog } from "./sms/SendSmsDialog";
 import { formatDateKey, keyToMs, msToKey } from "./hospitalityErrors";
 
 type VisitorRow = {
@@ -61,11 +64,15 @@ type VisitorRow = {
   contactAllowed: boolean;
   canInvite: boolean;
   canMessage: boolean;
+  canSms: boolean;
   firstName: string;
   invitePhone?: string;
 };
 
 type View = "visitors" | "not_yet_members";
+
+/** What a chosen row can receive, kept so the bar works across pages. */
+type Chosen = { canMessage: boolean; canSms: boolean };
 
 const PAGE_SIZE = 25;
 /** "Any", the resting value of every filter select. */
@@ -205,24 +212,33 @@ export function VisitorsPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [adding, setAdding] = useState(false);
   const [view, setView] = useState<View>("visitors");
-  // App visitors chosen for an in app message (AC-21), kept across pages.
-  const [selected, setSelected] = useState<Map<Id<"visitors">, string>>(
+  // Visitors chosen for an in app message (AC-21) or a church SMS (spec 0033,
+  // AC-4), kept across pages. Each send acts only on the rows it suits.
+  const smsStatus = useAuthQuery(api.hospitalitySms.getStatus, {});
+  const smsOn = smsStatus?.configured === true;
+  const [selected, setSelected] = useState<Map<Id<"visitors">, Chosen>>(
     new Map(),
   );
   const [messaging, setMessaging] = useState(false);
-  const full = selected.size >= IN_APP_MESSAGE_MAX_RECIPIENTS;
+  const [texting, setTexting] = useState(false);
+  const cap = Math.min(IN_APP_MESSAGE_MAX_RECIPIENTS, SMS_MAX_RECIPIENTS);
+  const full = selected.size >= cap;
+  const choosable = (row: VisitorRow) => row.canMessage || (smsOn && row.canSms);
   const toggle = (row: VisitorRow) =>
     setSelected((prev) => {
       const next = new Map(prev);
       if (next.has(row._id)) next.delete(row._id);
-      else if (next.size < IN_APP_MESSAGE_MAX_RECIPIENTS)
-        next.set(row._id, row.displayName);
+      else if (next.size < cap)
+        next.set(row._id, { canMessage: row.canMessage, canSms: row.canSms });
       return next;
     });
+  const chosen = [...selected.entries()];
+  const appIds = chosen.filter(([, row]) => row.canMessage).map(([id]) => id);
+  const smsIds = smsOn ? chosen.filter(([, row]) => row.canSms).map(([id]) => id) : [];
 
-  /** The choose box, only on rows with an app account. */
+  /** The choose box, on rows that can get an in app message or an SMS. */
   const selectBox = (row: VisitorRow) =>
-    row.canMessage ? (
+    choosable(row) ? (
       <span
         onClick={(event) => event.stopPropagation()}
         className="inline-flex"
@@ -231,7 +247,7 @@ export function VisitorsPage() {
           checked={selected.has(row._id)}
           disabled={!selected.has(row._id) && full}
           onCheckedChange={() => toggle(row)}
-          aria-label={`Choose ${row.displayName} for an in app message`}
+          aria-label={`Choose ${row.displayName} to send a message`}
         />
       </span>
     ) : null;
@@ -501,11 +517,11 @@ export function VisitorsPage() {
       {selected.size > 0 && (
         <div
           role="region"
-          aria-label="Chosen app visitors"
+          aria-label="Chosen visitors"
           className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-primary-light px-4 py-3"
         >
           <p className="font-body text-sm text-on-surface">
-            <span className="font-mono">{selected.size}</span> app{" "}
+            <span className="font-mono">{selected.size}</span>{" "}
             {selected.size === 1 ? "visitor" : "visitors"} chosen
             {full && ` (the most one message can reach)`}
           </p>
@@ -517,13 +533,24 @@ export function VisitorsPage() {
             >
               Clear
             </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setMessaging(true)}
-            >
-              Send in app message
-            </Button>
+            {smsIds.length > 0 && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setTexting(true)}
+              >
+                Send SMS ({smsIds.length})
+              </Button>
+            )}
+            {appIds.length > 0 && (
+              <Button
+                variant={smsIds.length > 0 ? "secondary" : "primary"}
+                size="sm"
+                onClick={() => setMessaging(true)}
+              >
+                Send in app message ({appIds.length})
+              </Button>
+            )}
           </div>
         </div>
       )}
@@ -536,7 +563,7 @@ export function VisitorsPage() {
         onRowClick={(row) => router.push(`${base}/${row._id}`)}
         card={(row) => (
           <div className="flex items-start gap-3">
-            {row.canMessage && <div className="pt-4">{selectBox(row)}</div>}
+            {choosable(row) && <div className="pt-4">{selectBox(row)}</div>}
             <Link
               href={`${base}/${row._id}`}
               className="block min-w-0 flex-1 rounded-md"
@@ -634,7 +661,14 @@ export function VisitorsPage() {
       <SendInAppMessageDialog
         open={messaging}
         onOpenChange={setMessaging}
-        visitorIds={[...selected.keys()]}
+        visitorIds={appIds}
+        onSent={() => setSelected(new Map())}
+      />
+
+      <SendSmsDialog
+        open={texting}
+        onOpenChange={setTexting}
+        visitorIds={smsIds}
         onSent={() => setSelected(new Map())}
       />
 
