@@ -37,6 +37,7 @@ import type * as facilities from "../facilities.js";
 import type * as giving from "../giving.js";
 import type * as groups from "../groups.js";
 import type * as hodNotices from "../hodNotices.js";
+import type * as homeContent from "../homeContent.js";
 import type * as hospitality from "../hospitality.js";
 import type * as hospitalityMigration from "../hospitalityMigration.js";
 import type * as http from "../http.js";
@@ -142,6 +143,7 @@ declare const fullApi: ApiFromModules<{
   giving: typeof giving;
   groups: typeof groups;
   hodNotices: typeof hodNotices;
+  homeContent: typeof homeContent;
   hospitality: typeof hospitality;
   hospitalityMigration: typeof hospitalityMigration;
   http: typeof http;
