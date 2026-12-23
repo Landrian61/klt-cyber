@@ -1459,7 +1459,10 @@ export default defineSchema({
     city: v.string(),
     dateKey: v.string(), // Kampala "YYYY-MM-DD"
     seconds: v.number(),
-  }).index("by_city_dateKey", ["city", "dateKey"]),
+  })
+    .index("by_city_dateKey", ["city", "dateKey"])
+    // Spec 0032: Radio Insights reads a date range across every city.
+    .index("by_dateKey", ["dateKey"]),
 
   // A prayer request or testimony sent while a broadcast is on air. The
   // sender is always stored and returned to a client only for a testimony; a
