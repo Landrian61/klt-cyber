@@ -41,6 +41,9 @@ Before ministers are invited, the app has to pass Apple and Google review and th
 - **AC-17**: `docs/store/screenshots.md` lists the screens to capture (Home, Updates, Events and Programs, Reign Radio, Library, Give, Profile), the sizes each store asks for, and the rule that screenshots use staging sample data, never a real member's details.
 - **AC-18**: `docs/store/launch-content.md` lists each F5-12 item (Home welcome and vision, weekly programs, broadcast schedule, first devotionals, giving details, department descriptions, Tower of Faith), where in the portal it is entered, which role enters it, and a status column. Items whose screen is not built yet (Home welcome and vision, feature 12) say so.
 
+*Permissions the app declares*
+- **AC-20**: The production build declares only permissions the app uses, each with text that says what it is for. Checked with `npx expo config --type introspect` on 23 December 2026, the build declared the photo picker's default camera, photo library and microphone text ("Allow KLT Cyber Church to access your camera"), a microphone permission on both platforms (Android `RECORD_AUDIO`) from `expo-image-picker` and `expo-audio`, a Reminders permission from `expo-calendar` and a Face ID text from `expo-secure-store`, none of which the app uses except the camera and photos. After this spec, `app.config.ts` sets: photo library and camera text written for profile photos; no microphone on either platform; no Reminders text; no Face ID text. The calendar text (spec 0010) is unchanged. This is a native change, so it reaches phones only in a new build.
+
 *Guards*
 - **AC-19**: Vitest in `packages/shared` covers `buildPrivacyPolicyUrl` (missing, empty, trailing slashes, normal), that every policy section has a heading and at least one paragraph or bullet, that the headings are unique and in the AC-2 order, and that the policy text never says "sell", "advertis" or "track" except inside the "What we never collect" section.
 
@@ -61,6 +64,7 @@ Before ministers are invited, the app has to pass Apple and Google review and th
 | `/privacy` (portal) | `apps/admin/app/(legal)/privacy/page.tsx` with `apps/admin/app/(legal)/layout.tsx` | new |
 | `/delete-account` (portal) | existing page | one link added |
 | `/settings` (app) | `apps/mobile/app/settings/index.tsx` | one row added |
+| App permissions | `apps/mobile/app.config.ts` | plugin options for `expo-image-picker`, `expo-audio`, `expo-calendar`, `expo-secure-store` |
 
 The policy is long, so it gets its own simple reading layout (`(legal)`) instead of the narrow sign in column.
 
@@ -79,7 +83,7 @@ The policy is long, so it gets its own simple reading layout (`(legal)`) instead
 
 1. [ ] **Shared policy and URL.** `privacy.ts` with the policy, the path, the contact and the URL builder; the settings copy; tests, satisfies **AC-2** to **AC-9** (words), **AC-12**, **AC-19**
 2. [ ] **Portal page.** The `(legal)` layout, `/privacy`, the middleware allowlist, the link on `/delete-account`, satisfies **AC-1**, **AC-2**, **AC-8**, **AC-9**, **AC-10**
-3. [ ] **App row.** The Privacy policy row in Settings, satisfies **AC-11**
+3. [ ] **App row and permissions.** The Privacy policy row in Settings, and the permission text in `app.config.ts`, satisfies **AC-11**, **AC-20**
 4. [ ] **Store pack.** `docs/store/` README, listing, privacy answers, review notes, screenshots and launch content, satisfies **AC-13** to **AC-18**
 
 ## Consequences
