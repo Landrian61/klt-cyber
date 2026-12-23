@@ -1,8 +1,10 @@
 import { httpRouter } from "convex/server";
+import { SMS_DELIVERY_REPORT_PATH } from "@klt-cyber/shared";
 import { httpAction } from "./_generated/server";
 import { authComponent, createAuth } from "./auth";
 import { resend } from "./emails";
 import * as websiteApi from "./websiteApi";
+import { smsDeliveryReport } from "./hospitalitySmsHttp";
 
 const http = httpRouter();
 
@@ -45,5 +47,9 @@ http.route({ path: "/api/v1/announcements", method: "POST", handler: websiteApi.
 for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE"] as const) {
   http.route({ pathPrefix: "/api/v1/", method, handler: websiteApi.notFound });
 }
+
+// Africa's Talking's SMS delivery reports (spec 0033, AC-10). Guarded by the
+// AT_DELIVERY_TOKEN in the callback address; see `hospitalitySmsHttp.ts`.
+http.route({ path: SMS_DELIVERY_REPORT_PATH, method: "POST", handler: smsDeliveryReport });
 
 export default http;

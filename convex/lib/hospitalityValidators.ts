@@ -4,6 +4,9 @@ import {
   CONTACT_CHANNELS,
   CONTACT_OUTCOMES,
   FOLLOW_UP_OUTCOMES,
+  HOSPITALITY_TEMPLATE_KEYS,
+  SMS_KINDS,
+  SMS_STATUSES,
   FOLLOW_UP_STATUSES,
   LOGGED_CONTACT_CHANNELS,
   SEX,
@@ -15,7 +18,10 @@ import {
   type ContactOutcome,
   type FollowUpOutcome,
   type FollowUpStatus,
+  type HospitalityTemplateKey,
   type Sex,
+  type SmsKind,
+  type SmsStatus,
   type VisitorKind,
   type VisitorListStatus,
   type VisitCountBucket,
@@ -80,3 +86,15 @@ export const vVisitorConsent = v.object({
   withdrawnAt: v.optional(v.number()),
   withdrawnBy: v.optional(v.id("users")),
 });
+
+// -- Spec 0033, Hospitality SMS ----------------------------------------------
+
+export const vSmsStatus = v.union(
+  ...SMS_STATUSES.map((status) => v.literal<SmsStatus>(status))
+);
+
+export const vSmsKind = v.union(...SMS_KINDS.map((kind) => v.literal<SmsKind>(kind)));
+
+export const vHospitalityTemplateKey = v.union(
+  ...HOSPITALITY_TEMPLATE_KEYS.map((key) => v.literal<HospitalityTemplateKey>(key))
+);
