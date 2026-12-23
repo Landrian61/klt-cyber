@@ -17,6 +17,7 @@ export * from './constants/directory';
 export * from './constants/settings';
 export * from './constants/hospitality';
 export * from './constants/hospitalityDashboard';
+export * from './constants/hospitalitySms';
 export * from './constants/giving';
 export * from './enums/user';
 export * from './enums/roles';
