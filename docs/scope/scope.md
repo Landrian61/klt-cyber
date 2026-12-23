@@ -492,12 +492,12 @@ Track B. Give Media, Pastoral and the System Admin the analytics view over every
 - [x] Design it (spec): `/architect Radio Insights`
 Spec: [0032](../specs/_root/0032-radio-insights/index.md)
 - [ ] Build it: `/develop Radio Insights`
-  - [ ] Shared counting
-  - [ ] Backend
-  - [ ] The page
-  - [ ] PDF
+  - [x] Shared counting
+  - [x] Backend
+  - [x] The page
+  - [x] PDF
   - [ ] Map (waits on the map decision)
-  - [ ] Tests
+  - [x] Tests
 - [ ] Verify it: `/check verify Radio Insights`
 - [ ] Test it: `/test Radio Insights`
 - [ ] Review it: `/review Radio Insights`
