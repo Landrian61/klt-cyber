@@ -1,4 +1,4 @@
-# Verify: Mentorship confirmation and reminders · spec 0030 · updated 2026-12-23
+# Verify: Mentorship confirmation and reminders · spec 0030 · updated 2026-12-23 (after build)
 _Steps derived from spec 0030 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones._
 
 You'll want a verified member on the phone whose mentorship is Enrolled, a member whose profile is still waiting for verification, and three portal accounts: the Administration HOD, an Administration delegate and a Media HOD.
@@ -10,7 +10,8 @@ You'll want a verified member on the phone whose mentorship is Enrolled, a membe
 - [ ] The Administration HOD and delegate get "A mentorship completion is waiting for confirmation" by push and in the web bell; the bell opens the Mentorship page → AC-4
 - [ ] Save Completed again → no second notice → AC-2
 - [ ] Choose Enrolled and save → the request leaves the Mentorship page; status Enrolled → AC-2
-- [ ] As the member waiting for verification, choose Completed on Edit profile → the existing "Administration confirms…" message, nothing saved for mentorship → AC-3
+- [ ] As the member waiting for verification, open Edit profile → the Completed chip can't be chosen, as before → AC-3
+- [ ] As a verified member who also uses the portal, with a request waiting, change your phone in the portal's Account settings and save → the request is still on the Mentorship page; the Mentorship field reads "Completed, awaiting confirmation" → AC-2
 
 ### Confirming
 - [ ] As the Administration delegate, open Mentorship → the request with name, photo, clan, status, when asked and the certificate photo. The sidebar shows the count → AC-6
