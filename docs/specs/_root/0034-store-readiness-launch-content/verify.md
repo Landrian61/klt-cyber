@@ -24,6 +24,11 @@ _Steps derived from spec 0034 acceptance criteria. `/check verify` runs these; `
 - [ ] Tap Privacy policy → the browser opens the staging portal's `/privacy` → AC-11, AC-12
 - [ ] Run a build without `EXPO_PUBLIC_PORTAL_URL` → the row is hidden and the console warns naming the variable → AC-11
 
+### Permissions (AC-20)
+- [ ] In `apps/mobile`, run `APP_VARIANT=production npx expo config --type introspect --json` → iOS usage keys are only the calendar ones, `NSPhotoLibraryUsageDescription` and `NSCameraUsageDescription`, each with the KLT text; Android permissions have no `RECORD_AUDIO` → AC-20
+- [ ] On a new preview build, edit the profile photo → iPhone asks with the KLT photos text; take a photo → the KLT camera text → AC-20
+- [ ] Add an event to the calendar on the same build → still works → AC-20
+
 ### Store pack
 - [ ] `docs/store/README.md` lists every F5-10 item with a status → AC-13
 - [ ] `docs/store/listing.md`: short description is 80 characters or fewer, subtitle 30 or fewer, full description under 4,000 → AC-14
