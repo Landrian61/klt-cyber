@@ -69,10 +69,10 @@ This spec gives the app its five real tabs (Home, Radio, Give, Updates, Communit
 
 ## Build plan
 
-1. [ ] **Shared lists.** `appShell.ts` and its test, satisfies **AC-1**, **AC-5**, **AC-7**
-2. [ ] **Five tabs.** Community tab, the directory moved into a component, `/members` redirect, bottom bar from `APP_TABS`, satisfies **AC-1** to **AC-4**
-3. [ ] **Top-bar menu.** Menu button, the panel, More panel removed, satisfies **AC-5** to **AC-8**
-4. [ ] **Home Coming up.** Merged tagged list on Home, satisfies **AC-9** to **AC-12**
+1. [x] **Shared lists.** `appShell.ts` and its test, satisfies **AC-1**, **AC-5**, **AC-7**
+2. [x] **Five tabs.** Community tab, the directory moved into a component, `/members` redirect, bottom bar from `APP_TABS`, satisfies **AC-1** to **AC-4**
+3. [x] **Top-bar menu.** Menu button, the panel, More panel removed, satisfies **AC-5** to **AC-8**
+4. [x] **Home Coming up.** Merged tagged list on Home, satisfies **AC-9** to **AC-12**
 
 ## Consequences
 
