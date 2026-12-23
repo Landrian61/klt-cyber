@@ -85,6 +85,7 @@ import type * as notificationPreferences from "../notificationPreferences.js";
 import type * as notificationTargetingMigration from "../notificationTargetingMigration.js";
 import type * as notifications from "../notifications.js";
 import type * as pastEvents from "../pastEvents.js";
+import type * as pastoral from "../pastoral.js";
 import type * as plannedActivities from "../plannedActivities.js";
 import type * as profile from "../profile.js";
 import type * as radio from "../radio.js";
@@ -191,6 +192,7 @@ declare const fullApi: ApiFromModules<{
   notificationTargetingMigration: typeof notificationTargetingMigration;
   notifications: typeof notifications;
   pastEvents: typeof pastEvents;
+  pastoral: typeof pastoral;
   plannedActivities: typeof plannedActivities;
   profile: typeof profile;
   radio: typeof radio;
