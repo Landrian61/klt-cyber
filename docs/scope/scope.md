@@ -44,7 +44,7 @@ _This scope transcribes the already-agreed `spec/BUILD-PLAN.md` into the living 
 | 23 | Clan portal and Super T | Week 6 | planned |
 | 29 | Mentorship confirmation and reminders | Week 6 | planned |
 | 30 | Google sign-in | Week 6 | in-progress |
-| 21 | Store readiness and launch content | Pilot | planned |
+| 21 | Store readiness and launch content | Pilot | in-progress |
 
 ## Week 1
 
@@ -521,10 +521,18 @@ SRS: F1-01 · code: `convex/auth.ts`, `README.md` (`GOOGLE_CLIENT_ID`/`GOOGLE_CL
 
 ## Pilot
 
-### 21. Store readiness and launch content · planned · Alpha
+### 21. Store readiness and launch content · in-progress · Alpha
 Track Both (pilot fortnight). Get the app store-ready and the church's real content in place before ministers are invited — app identifiers, privacy pages, and the actual welcome/programs/giving/department content real users will see.
 **Done when:** F5-10: app name, icon, splash, identifiers under the church, privacy policy and deletion pages, store privacy questionnaires, screenshots, and review notes explaining the giving flow are all in place. F5-12: Home welcome and vision, weekly programs, broadcast schedule, first devotionals, giving details and department descriptions are real before the pilot; Tower of Faith is completed by Real Estate after appointment.
+- [x] Design it (spec): `/architect store readiness and launch content` (short spec, because a few design choices were open)
+Spec: [0034](../specs/_root/0034-store-readiness-launch-content/index.md)
 - [ ] Build it: `/develop store readiness and launch content`
+  - [ ] Shared policy and URL
+  - [ ] Portal privacy page
+  - [ ] App privacy row
+  - [ ] Store pack
+- [ ] Verify it: `/check verify store readiness and launch content`
+- [ ] Document it: `/document store readiness and launch content`
 SRS: F5-10, F5-12
 
 ## Legend
