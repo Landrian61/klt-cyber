@@ -7,6 +7,8 @@ import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/content-helpers";
 import {
   CLAN_UNASSIGNED_COPY,
+  MENTORSHIP_AWAITING_LABEL,
+  MENTORSHIP_COPY,
   MENTORSHIP_STATUS_LABEL,
   profileLifecycleErrorCode,
   profileLifecycleErrorMessage,
@@ -50,11 +52,23 @@ import { MyAreasOfServicePanel } from "./MyAreasOfServicePanel";
  * out of about thirty, which is the gap F2-09 recorded. A field added to that
  * mutation later appears on both surfaces or neither — the two cannot drift.
  *
- * Three fields are deliberately NOT here. `clanId` has one writer,
+ * Two fields are deliberately NOT here. `clanId` has one writer,
  * `changeMyClan`, so its elder notices can never be skipped; the photo belongs
- * to the mobile upload flow; and mentorship cannot cross the `completed` line
- * from either side, which the server enforces and this panel explains.
+ * to the mobile upload flow. Mentorship is here, but choosing Completed only
+ * asks Administration to confirm it (spec 0030), and a confirmed Completed
+ * cannot be undone from either side, which the server enforces.
  */
+
+/**
+ * The mentorship value the form starts from: Completed while a request waits
+ * (spec 0030, AC-2), else the stored status.
+ */
+function seededMentorship(profile: {
+  mentorshipStatus: Mentorship;
+  mentorshipRequestedAt?: number;
+}): Mentorship {
+  return profile.mentorshipRequestedAt !== undefined ? "completed" : profile.mentorshipStatus;
+}
 
 const ROLE_LABELS: Record<string, string> = {
   system_admin: "System Admin",
@@ -171,7 +185,7 @@ export function AccountPanel() {
       nextOfKinName: profile.nextOfKin?.fullName ?? "",
       nextOfKinRelationship: profile.nextOfKin?.relationship ?? "",
       nextOfKinPhone: profile.nextOfKin?.phone ?? "",
-      mentorshipStatus: profile.mentorshipStatus,
+      mentorshipStatus: seededMentorship(profile),
     });
   }, [account]);
 
@@ -250,7 +264,12 @@ export function AccountPanel() {
                 phone: form.nextOfKinPhone.trim(),
               }
             : undefined,
-        mentorshipStatus: form.mentorshipStatus,
+        // Sent only when it changed (spec 0030). Sending the stored value back
+        // while a request waits would read as choosing another status, and
+        // saving a phone number would quietly withdraw the request.
+        ...(account?.profile && form.mentorshipStatus !== seededMentorship(account.profile)
+          ? { mentorshipStatus: form.mentorshipStatus }
+          : {}),
         ...(cleared.length > 0 ? { clearFields: cleared } : {}),
       });
       setSaved(true);
@@ -543,7 +562,11 @@ export function AccountPanel() {
               <Field
                 label="Mentorship"
                 htmlFor="settings-mentorship"
-                hint="The Administration team confirms when mentorship is complete, so that step is not yours to set."
+                hint={
+                  account.profile.mentorshipRequestedAt !== undefined
+                    ? MENTORSHIP_COPY.awaitingHint
+                    : "Choose Completed when you finish, and the Administration team confirms it."
+                }
               >
                 <Select
                   value={form.mentorshipStatus}
@@ -561,11 +584,17 @@ export function AccountPanel() {
                     <SelectItem value="enrolled">
                       {MENTORSHIP_STATUS_LABEL.enrolled}
                     </SelectItem>
-                    {/* Offered only to somebody already confirmed, so the form
-                        never asks for something the server will refuse. */}
-                    {account.profile.mentorshipStatus === "completed" && (
+                    {/* Offered to a verified member, whose choice asks
+                        Administration to confirm it (spec 0030, AC-1), and to
+                        somebody already confirmed. Before verification the
+                        reviewer settles it, so the form never asks for
+                        something the server will refuse. */}
+                    {(account.profile.profileStatus === "verified" ||
+                      account.profile.mentorshipStatus === "completed") && (
                       <SelectItem value="completed">
-                        {MENTORSHIP_STATUS_LABEL.completed}
+                        {account.profile.mentorshipRequestedAt !== undefined
+                          ? MENTORSHIP_AWAITING_LABEL
+                          : MENTORSHIP_STATUS_LABEL.completed}
                       </SelectItem>
                     )}
                   </SelectContent>

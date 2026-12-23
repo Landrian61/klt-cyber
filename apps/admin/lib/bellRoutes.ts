@@ -48,6 +48,8 @@ export function bellHref(target: BellTarget): string | null {
       return departmentPageHref(target.departmentName, target.page);
     case "radio_inbox":
       return "/areas-of-service/media/radio-inbox";
+    case "mentorship":
+      return "/areas-of-service/admin/mentorship";
     case "costs":
       return "/areas-of-service/admin/costs";
     case "system_admin":

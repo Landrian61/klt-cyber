@@ -28,6 +28,7 @@ const BASE = "/areas-of-service/admin";
 
 const MODULE_TITLES: [prefix: string, title: string][] = [
   [`${BASE}/verification`, "Verification"],
+  [`${BASE}/mentorship`, "Mentorship"],
   [`${BASE}/members`, "Members"],
   [`${BASE}/departments`, "Roster"],
   [`${BASE}/weekly-program`, "Weekly program"],
