@@ -3,6 +3,7 @@ import { getSessionCookie } from "better-auth/cookies";
 import {
   DELETE_ACCOUNT_PATH,
   FORGOT_PASSWORD_PATH,
+  PRIVACY_POLICY_PATH,
   RESET_PASSWORD_PATH,
 } from "@klt-cyber/shared";
 
@@ -91,6 +92,13 @@ export default async function middleware(request: NextRequest) {
   // following a deletion link, and redirecting would strip the token out of
   // the URL and strand them.
   if (pathname.startsWith(DELETE_ACCOUNT_PATH)) {
+    return NextResponse.next();
+  }
+
+  // Public: the privacy policy (spec 0034, AC-1). Store reviewers and members
+  // open it from the listings and the app, signed in or not, so a request
+  // with or without a session cookie passes straight through.
+  if (pathname === PRIVACY_POLICY_PATH) {
     return NextResponse.next();
   }
 
