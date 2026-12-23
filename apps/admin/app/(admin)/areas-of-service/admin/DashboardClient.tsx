@@ -8,6 +8,7 @@ import {
   Calendar,
   Megaphone,
   ArrowRight,
+  UserX,
 } from "lucide-react";
 import { useAuthQuery } from "@/lib/useAuthQuery";
 import { api } from "@/lib/api";
@@ -136,6 +137,22 @@ export function AdminDashboardClient() {
   const recentActivity = useAuthQuery(api.admin.listChurchActivity, {
     limit: 6,
   });
+  // The one attention card that came over from the old System Admin
+  // dashboard (spec 0004, System Admin relocation, AC-3, AC-4).
+  // `getDashboardStats` reads every account, and answers null to anyone who
+  // is not a System Admin, so it is only asked for once the account shows
+  // the role: an HOD or delegate never pays for that read.
+  const account = useAuthQuery(api.profile.getMyAccount);
+  const isSystemAdmin =
+    account?.activeRoles.some((role) => role.roleType === "system_admin") ??
+    false;
+  const systemStats = useAuthQuery(
+    api.admin.getDashboardStats,
+    isSystemAdmin ? {} : "skip",
+  );
+  const membersWithoutRoles = systemStats
+    ? systemStats.totalMembers - systemStats.totalMembersWithRoles
+    : 0;
 
   // Act 2 (Zone 1-4, filtered) sources — one query for charts/KPIs (narrow,
   // no names), one for the roster table (adds names). Both run through the
@@ -267,6 +284,36 @@ export function AdminDashboardClient() {
               value={announcements?.length}
             />
           </Reveal>
+
+          {isSystemAdmin && membersWithoutRoles > 0 && (
+            <Link
+              href="/areas-of-service/admin/accounts?role=member&roles=without"
+              className="flex items-center gap-4 rounded-md border border-border bg-surface-lowest p-4 shadow-e1 transition-all hover:-translate-y-0.5 hover:shadow-e2"
+            >
+              <span
+                className={cn(
+                  "flex size-10 shrink-0 items-center justify-center rounded-full",
+                  CHIP_TONES.royal,
+                )}
+              >
+                <UserX className="size-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-body text-sm font-semibold text-on-surface">
+                  {membersWithoutRoles === 1
+                    ? "1 member without a role"
+                    : `${membersWithoutRoles} members without roles`}
+                </span>
+                <span className="block font-body text-xs text-on-surface-variant">
+                  No administrative role assigned. Shown to System Admins only.
+                </span>
+              </span>
+              <ArrowRight
+                className="size-4 shrink-0 text-on-surface-variant"
+                aria-hidden="true"
+              />
+            </Link>
+          )}
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Card className="gap-3 p-5">
