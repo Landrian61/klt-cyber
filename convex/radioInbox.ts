@@ -3,6 +3,7 @@ import {
   internalMutation,
   mutation,
   query,
+  type MutationCtx,
   type QueryCtx,
 } from "./_generated/server";
 import { internal } from "./_generated/api";
@@ -11,6 +12,7 @@ import {
   RADIO_AUTO_BROADCAST_FALLBACK_TITLE,
   RADIO_INBOX_BODY_MAX_LENGTH,
   RADIO_INBOX_RATE_WINDOW_MS,
+  RADIO_PRAYED_FOR_NOTICE,
   RADIO_TARGET_TYPES,
   isRadioInboxRateLimited,
   type RadioErrorCode,
@@ -18,11 +20,12 @@ import {
 import {
   getCurrentUser,
   getMediaDepartmentId,
+  getPastoralDepartmentId,
+  hasPastoralAuthority,
   hasRadioAuthority,
-  isPastoralLeader,
   logActivity,
   pastoralLeaderIds,
-  requireRadioAuthority,
+  requirePastoralAuthority,
   requireUser,
 } from "./lib/authz";
 import { vRadioInboxType } from "./lib/radioValidators";
@@ -38,6 +41,11 @@ import { notificationCommon } from "./lib/reminders";
  * one read serves Media (`manageRadio`) and Pastoral's HOD and delegates
  * alike, so feature 19 builds its page on this query rather than opening a
  * second one.
+ *
+ * Spec 0029 adds, for feature 19: read on air for testimonies (Media or
+ * Pastoral), prayed for widened to Pastoral and now sending N35 to the
+ * sender, and hide and unhide (Pastoral only). A hidden item drops out of
+ * every read except Pastoral's own "Show hidden" (AC-12 to AC-14).
  */
 
 function refuse(code: RadioErrorCode): never {
@@ -118,12 +126,17 @@ export const submit = mutation({
  * any broadcast whose newest item is not below it.
  */
 export const listByBroadcast = query({
-  args: { cursor: v.optional(v.number()) },
-  handler: async (ctx, { cursor }) => {
+  args: { cursor: v.optional(v.number()), includeHidden: v.optional(v.boolean()) },
+  handler: async (ctx, { cursor, includeHidden }) => {
     const user = await getCurrentUser(ctx);
     if (!user) return null;
-    const canManage = await hasRadioAuthority(ctx, user._id);
-    if (!canManage && !(await isPastoralLeader(ctx, user._id))) return null;
+    const canRadio = await hasRadioAuthority(ctx, user._id);
+    const canPastoral = await hasPastoralAuthority(ctx, user._id);
+    if (!canRadio && !canPastoral) return null;
+    // Only Pastoral may see hidden items (spec 0029, AC-14). Anyone else
+    // asking for them gets the ordinary view, not an error.
+    const showHidden = canPastoral && includeHidden === true;
+    const visible = (item: Doc<"radioInboxItems">) => showHidden || item.hiddenAt === undefined;
 
     const chosen: Id<"radioBroadcasts">[] = [];
     const seen = new Set<Id<"radioBroadcasts">>();
@@ -146,16 +159,22 @@ export const listByBroadcast = query({
       for (const item of chunk) {
         scanned++;
         stopAt = item.createdAt;
+        // A hidden item never brings its broadcast onto the page by itself.
+        if (!visible(item)) continue;
         if (seen.has(item.broadcastId)) continue;
         seen.add(item.broadcastId);
         if (cursor !== undefined) {
-          // Shown on an earlier page: its newest item is not below the cursor.
-          const newest = await ctx.db
-            .query("radioInboxItems")
-            .withIndex("by_broadcastId_createdAt", (q) => q.eq("broadcastId", item.broadcastId))
-            .order("desc")
-            .first();
-          if (newest && newest.createdAt >= cursor) continue;
+          // Shown on an earlier page: its newest visible item is not below
+          // the cursor.
+          const newest = (
+            await ctx.db
+              .query("radioInboxItems")
+              .withIndex("by_broadcastId_createdAt", (q) =>
+                q.eq("broadcastId", item.broadcastId).gte("createdAt", cursor)
+              )
+              .collect()
+          ).some(visible);
+          if (newest) continue;
         }
         chosen.push(item.broadcastId);
         if (chosen.length === INBOX_BROADCASTS_PER_PAGE) break scan;
@@ -176,11 +195,13 @@ export const listByBroadcast = query({
     const groups = [];
     for (const broadcastId of chosen) {
       const broadcast = await ctx.db.get(broadcastId);
-      const items = await ctx.db
-        .query("radioInboxItems")
-        .withIndex("by_broadcastId_createdAt", (q) => q.eq("broadcastId", broadcastId))
-        .order("desc")
-        .collect();
+      const items = (
+        await ctx.db
+          .query("radioInboxItems")
+          .withIndex("by_broadcastId_createdAt", (q) => q.eq("broadcastId", broadcastId))
+          .order("desc")
+          .collect()
+      ).filter(visible);
       groups.push({
         broadcast: broadcast
           ? {
@@ -198,6 +219,11 @@ export const listByBroadcast = query({
             createdAt: item.createdAt,
             prayedForAt: item.prayedForAt ?? null,
             prayedForByName: item.prayedForBy ? await nameOf(item.prayedForBy) : null,
+            readOnAirAt: item.readOnAirAt ?? null,
+            readOnAirByName: item.readOnAirBy ? await nameOf(item.readOnAirBy) : null,
+            // Only ever non-null in Pastoral's "Show hidden" view.
+            hiddenAt: item.hiddenAt ?? null,
+            hiddenByName: item.hiddenBy ? await nameOf(item.hiddenBy) : null,
             // The privacy rule (AC-29): only a testimony names its sender.
             ...(item.type === "testimony"
               ? { senderName: (await nameOf(item.senderUserId)) ?? "A member" }
@@ -210,24 +236,56 @@ export const listByBroadcast = query({
 
     return {
       groups,
-      canMarkPrayedFor: canManage,
+      canMarkPrayedFor: canRadio || canPastoral,
+      canMarkReadOnAir: canRadio || canPastoral,
+      canHide: canPastoral,
+      showingHidden: showHidden,
       nextCursor: exhausted || groups.length === 0 ? null : stopAt,
     };
   },
 });
 
 /**
- * Mark a prayer request as prayed for (AC-31). `manageRadio` only; Pastoral
- * sees the mark through the read above. Returns nothing, so no sender can
- * ride back in the response. Marking twice keeps the first mark.
+ * The caller when they may mark inbox items (spec 0029, AC-13): `manageRadio`
+ * or Pastoral authority, as SRS PS2-04 says "As Pastoral or Media".
+ */
+async function requireInboxMarker(ctx: MutationCtx): Promise<{
+  actor: Doc<"users">;
+  departmentId: Id<"departments"> | undefined;
+}> {
+  const actor = await requireUser(ctx);
+  // The mark is logged on the department the marker acts for, Pastoral
+  // first, so each department's feed shows its own team's work.
+  if (await hasPastoralAuthority(ctx, actor._id)) {
+    return { actor, departmentId: (await getPastoralDepartmentId(ctx)) ?? undefined };
+  }
+  if (await hasRadioAuthority(ctx, actor._id)) {
+    return { actor, departmentId: (await getMediaDepartmentId(ctx)) ?? undefined };
+  }
+  refuse("RADIO_NOT_AUTHORIZED");
+}
+
+async function loadItem(ctx: MutationCtx, itemId: Id<"radioInboxItems">) {
+  const item = await ctx.db.get(itemId);
+  if (!item) refuse("RADIO_INBOX_ITEM_NOT_FOUND");
+  return item;
+}
+
+/**
+ * Mark a prayer request as prayed for (spec 0019 AC-31, spec 0029 AC-13).
+ * Media or Pastoral. Sends N35 to the sender, worded without any name, so
+ * the sender never learns who on the team read it and the team never learns
+ * who sent it. Returns nothing, so no sender can ride back in the response.
+ * Marking twice keeps the first mark and sends nothing the second time. A
+ * hidden item is refused (AC-14), so hiding never notifies anyone.
  */
 export const markPrayedFor = mutation({
   args: { itemId: v.id("radioInboxItems") },
   handler: async (ctx, { itemId }) => {
-    const actor = await requireRadioAuthority(ctx);
-    const item = await ctx.db.get(itemId);
-    if (!item) refuse("RADIO_INBOX_ITEM_NOT_FOUND");
+    const { actor, departmentId } = await requireInboxMarker(ctx);
+    const item = await loadItem(ctx, itemId);
     if (item.type !== "prayer_request") refuse("RADIO_INBOX_NOT_PRAYER_REQUEST");
+    if (item.hiddenAt !== undefined) refuse("RADIO_INBOX_ITEM_HIDDEN");
     if (item.prayedForAt !== undefined) return null;
 
     await ctx.db.patch(itemId, { prayedForAt: Date.now(), prayedForBy: actor._id });
@@ -239,10 +297,87 @@ export const markPrayedFor = mutation({
       // Deliberately no sender and no body: the log is read by people the
       // prayer request is anonymous to.
       metadata: { broadcastId: item.broadcastId },
-      departmentId: (await getMediaDepartmentId(ctx)) ?? undefined,
+      departmentId,
+    });
+
+    // N35 (SRS PS2-05). Only to a sender whose account still exists.
+    const sender = await ctx.db.get(item.senderUserId);
+    if (sender && sender.deletedAt === undefined) {
+      await ctx.scheduler.runAfter(0, internal.notifications.dispatch, {
+        title: RADIO_PRAYED_FOR_NOTICE.title,
+        body: RADIO_PRAYED_FOR_NOTICE.body,
+        ...notificationCommon({
+          audience: { type: "users", userIds: [item.senderUserId] },
+          deepLink: { type: "radio_prayed_for", id: itemId },
+          createdBy: actor._id,
+          kind: "N35",
+        }),
+      });
+    }
+    return null;
+  },
+});
+
+/**
+ * Mark a testimony as read on air (spec 0029, AC-13). Media or Pastoral.
+ * Keeps the first mark, notifies nobody, returns nothing.
+ */
+export const markReadOnAir = mutation({
+  args: { itemId: v.id("radioInboxItems") },
+  handler: async (ctx, { itemId }) => {
+    const { actor, departmentId } = await requireInboxMarker(ctx);
+    const item = await loadItem(ctx, itemId);
+    if (item.type !== "testimony") refuse("RADIO_INBOX_NOT_TESTIMONY");
+    if (item.hiddenAt !== undefined) refuse("RADIO_INBOX_ITEM_HIDDEN");
+    if (item.readOnAirAt !== undefined) return null;
+
+    await ctx.db.patch(itemId, { readOnAirAt: Date.now(), readOnAirBy: actor._id });
+    await logActivity(ctx, {
+      actorUserId: actor._id,
+      action: "radioInbox.read_on_air",
+      targetType: RADIO_TARGET_TYPES.inboxItem,
+      targetId: itemId,
+      metadata: { broadcastId: item.broadcastId },
+      departmentId,
     });
     return null;
   },
+});
+
+/**
+ * Hide or unhide one item (spec 0029, AC-14; SRS PS2-06 "hidden for
+ * everyone; logged"). Pastoral only: Media can't hide, and can't undo
+ * Pastoral's hide. The row stays, so a mistaken hide can be undone and
+ * account deletion still finds it. Unhide keeps any earlier mark.
+ */
+async function setHidden(ctx: MutationCtx, itemId: Id<"radioInboxItems">, hidden: boolean) {
+  const actor = await requirePastoralAuthority(ctx);
+  const item = await loadItem(ctx, itemId);
+  if ((item.hiddenAt !== undefined) === hidden) return null;
+  await ctx.db.patch(
+    itemId,
+    hidden ? { hiddenAt: Date.now(), hiddenBy: actor._id } : { hiddenAt: undefined, hiddenBy: undefined }
+  );
+  await logActivity(ctx, {
+    actorUserId: actor._id,
+    action: hidden ? "radioInbox.hidden" : "radioInbox.unhidden",
+    targetType: RADIO_TARGET_TYPES.inboxItem,
+    targetId: itemId,
+    // No sender and no body, as for the marks.
+    metadata: { broadcastId: item.broadcastId, type: item.type },
+    departmentId: (await getPastoralDepartmentId(ctx)) ?? undefined,
+  });
+  return null;
+}
+
+export const hideItem = mutation({
+  args: { itemId: v.id("radioInboxItems") },
+  handler: async (ctx, { itemId }) => await setHidden(ctx, itemId, true),
+});
+
+export const unhideItem = mutation({
+  args: { itemId: v.id("radioInboxItems") },
+  handler: async (ctx, { itemId }) => await setHidden(ctx, itemId, false),
 });
 
 /**
@@ -275,7 +410,9 @@ export const sendInboxDigest = internalMutation({
       if (!broadcast) continue;
       const watermark = broadcast.lastDigestAt ?? 0;
       if (now - watermark < DIGEST_MIN_GAP_MS) continue;
-      const fresh = items.filter((i) => i.createdAt > watermark);
+      // A hidden item is gone for everyone (spec 0029, AC-14), so it is not
+      // counted in the notice either.
+      const fresh = items.filter((i) => i.createdAt > watermark && i.hiddenAt === undefined);
       if (fresh.length === 0) continue;
 
       await ctx.db.patch(broadcastId, { lastDigestAt: now });

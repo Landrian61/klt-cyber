@@ -2,15 +2,18 @@ import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
+import { kampalaNextMonth } from "@klt-cyber/shared";
 import {
-  canManageContent,
-  getAdministrationAuthorityOrNull,
   getCurrentUser,
+  getPastoralAuthorityOrNull,
+  getPastoralDepartmentId,
   logActivity,
+  requirePastoralAuthority,
 } from "./lib/authz";
 import { resolveMediaUrl } from "./lib/media";
 
-// Themes — annual & monthly. "Current" is derived from the validity period, not
+// Themes — annual & monthly. Written by Pastoral since spec 0029 (AC-4, SRS
+// PS1-01); they were Administration's before. "Current" is derived from the validity period, not
 // a stored toggle: the current theme for a scope is the row whose period spans
 // `now`. Overlaps within a scope are an admin data-entry error, not something
 // the schema prevents; we resolve them by preferring the latest-starting one.
@@ -56,18 +59,50 @@ export const getCurrentThemes = query({
   },
 });
 
-/** Admin: every theme, newest period first. Gated by canManageContent. */
+/**
+ * Whether a monthly theme covers the first instant of next month in Kampala
+ * (spec 0029, AC-5). The first day, not any day: a theme that starts on the
+ * 10th leaves Home themeless for nine days. Shared by the Themes section and
+ * the Pastoral dashboard so the two warnings never disagree.
+ */
+export async function nextMonthThemeGap(
+  ctx: QueryCtx,
+  now: number
+): Promise<{ missing: boolean; label: string }> {
+  const { startsAt, label } = kampalaNextMonth(now);
+  const theme = await currentForScope(ctx, "monthly", startsAt);
+  return { missing: theme === null, label };
+}
+
+/** Pastoral: whether next month still needs a theme (AC-5). */
+export const getNextMonthThemeGap = query({
+  args: {},
+  handler: async (ctx) => {
+    if (!(await getPastoralAuthorityOrNull(ctx))) return null;
+    return await nextMonthThemeGap(ctx, Date.now());
+  },
+});
+
+/** Pastoral: every theme, newest period first (AC-4). */
 export const listThemes = query({
   args: {},
   handler: async (ctx) => {
-    // Null when unauthenticated — live subscriptions outlast sign-out.
-    if (!(await getAdministrationAuthorityOrNull(ctx))) return null;
+    // Null when unauthenticated or not Pastoral: live subscriptions outlast
+    // sign-out, and an Administration page that still mounts this gets an
+    // empty state rather than an error.
+    if (!(await getPastoralAuthorityOrNull(ctx))) return null;
     const themes = await ctx.db.query("themes").collect();
     return themes.sort((a, b) => b.periodStart - a.periodStart);
   },
 });
 
-// ── Mutations (content-admin only) ───────────────────────────────────────────
+// ── Mutations (Pastoral only, spec 0029 AC-4) ────────────────────────────────
+
+/** Pastoral's department id, so each theme change lands on Pastoral's feed. */
+async function pastoralDept(ctx: QueryCtx) {
+  const id = await getPastoralDepartmentId(ctx);
+  return id ? { departmentId: id } : {};
+}
 
 export const createTheme = mutation({
   args: {
@@ -80,7 +115,7 @@ export const createTheme = mutation({
     periodEnd: v.number(),
   },
   handler: async (ctx, args) => {
-    const actor = await canManageContent(ctx);
+    const actor = await requirePastoralAuthority(ctx);
     if (args.periodEnd < args.periodStart) {
       throw new Error("periodEnd must be on or after periodStart");
     }
@@ -100,6 +135,7 @@ export const createTheme = mutation({
     await logActivity(ctx, {
       actorUserId: actor._id,
       action: "content.theme_created",
+      ...(await pastoralDept(ctx)),
       targetType: "themes",
       targetId: themeId,
       metadata: { scope: args.scope, title: args.title },
@@ -120,7 +156,7 @@ export const updateTheme = mutation({
     periodEnd: v.optional(v.number()),
   },
   handler: async (ctx, { themeId, ...patch }) => {
-    const actor = await canManageContent(ctx);
+    const actor = await requirePastoralAuthority(ctx);
     const existing = await ctx.db.get(themeId);
     if (!existing) throw new Error("Theme not found");
 
@@ -146,6 +182,7 @@ export const updateTheme = mutation({
     await logActivity(ctx, {
       actorUserId: actor._id,
       action: "content.theme_updated",
+      ...(await pastoralDept(ctx)),
       targetType: "themes",
       targetId: themeId,
     });
@@ -156,13 +193,14 @@ export const updateTheme = mutation({
 export const deleteTheme = mutation({
   args: { themeId: v.id("themes") },
   handler: async (ctx, { themeId }) => {
-    const actor = await canManageContent(ctx);
+    const actor = await requirePastoralAuthority(ctx);
     const existing = await ctx.db.get(themeId);
     if (!existing) throw new Error("Theme not found");
     await ctx.db.delete(themeId);
     await logActivity(ctx, {
       actorUserId: actor._id,
       action: "content.theme_deleted",
+      ...(await pastoralDept(ctx)),
       targetType: "themes",
       targetId: themeId,
       metadata: { scope: existing.scope, title: existing.title },
