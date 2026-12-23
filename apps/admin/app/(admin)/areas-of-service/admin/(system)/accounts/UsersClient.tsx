@@ -73,7 +73,7 @@ export function UsersClient() {
       if (params.get("sort") === "recent") params.delete("sort");
       if (params.get("page") === "1") params.delete("page");
       const qs = params.toString();
-      router.replace(qs ? `/system-admin/users?${qs}` : "/system-admin/users", {
+      router.replace(qs ? `/areas-of-service/admin/accounts?${qs}` : "/areas-of-service/admin/accounts", {
         scroll: false,
       });
     },
@@ -82,7 +82,7 @@ export function UsersClient() {
 
   const clearAll = useCallback(() => {
     setSearchKey((key) => key + 1);
-    router.replace("/system-admin/users", { scroll: false });
+    router.replace("/areas-of-service/admin/accounts", { scroll: false });
   }, [router]);
 
   const result = useAuthQuery(api.admin.listUsers, {
@@ -254,7 +254,7 @@ export function UsersClient() {
         columns={columns}
         rows={result?.users}
         rowKey={(row) => row.user._id}
-        onRowClick={(row) => router.push(`/system-admin/users/${row.user._id}`)}
+        onRowClick={(row) => router.push(`/areas-of-service/admin/accounts/${row.user._id}`)}
         sortKey={sort}
         sortDirection={sort === "recent" ? "desc" : "asc"}
         onSortChange={(key) => setParams({ sort: key })}

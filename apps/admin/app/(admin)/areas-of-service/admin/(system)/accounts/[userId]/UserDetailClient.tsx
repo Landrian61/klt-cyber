@@ -33,7 +33,7 @@ export function UserDetailClient({ userId }: { userId: string }) {
           message="This account may have been removed."
           action={
             <Link
-              href="/system-admin/users"
+              href="/areas-of-service/admin/accounts"
               className="font-body text-sm font-medium text-primary underline underline-offset-2"
             >
               Back to users
@@ -71,7 +71,7 @@ export function UserDetailClient({ userId }: { userId: string }) {
 function BackLink() {
   return (
     <Link
-      href="/system-admin/users"
+      href="/areas-of-service/admin/accounts"
       className="inline-block font-body text-sm text-primary underline underline-offset-2"
     >
       &larr; Users

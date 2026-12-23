@@ -23,6 +23,30 @@ const nextConfig: NextConfig = {
         destination: "/areas-of-service/pastoral/home-content",
         permanent: true,
       },
+      // Spec 0004 (System Admin relocation, AC-5): the separate System Admin
+      // area is gone. Accounts and the audit log live inside Administration,
+      // behind its System Admin only route group. Query strings (the account
+      // and activity filters) carry over on their own.
+      {
+        source: "/system-admin",
+        destination: "/areas-of-service/admin",
+        permanent: true,
+      },
+      {
+        source: "/system-admin/users",
+        destination: "/areas-of-service/admin/accounts",
+        permanent: true,
+      },
+      {
+        source: "/system-admin/users/:userId",
+        destination: "/areas-of-service/admin/accounts/:userId",
+        permanent: true,
+      },
+      {
+        source: "/system-admin/activity",
+        destination: "/areas-of-service/admin/activity",
+        permanent: true,
+      },
       {
         source: "/admin/devotionals",
         destination: "/areas-of-service/media/devotionals",

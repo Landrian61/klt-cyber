@@ -17,8 +17,8 @@ import {
   session is valid only when the user holds >=1 active `roleAssignments`
   record — is still enforced, but at the points that can actually enforce it:
 
-    /admin/*             app/(admin)/admin/layout.tsx
-    /system-admin/*      app/(admin)/system-admin/layout.tsx
+    /areas-of-service/admin/*   app/(admin)/areas-of-service/admin/layout.tsx
+                                (and its (system) group for System Admin pages)
     /areas-of-service    the page itself, right after its account fetch
     /departments/[id]    convex getDepartmentAccess
 
