@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation } from 'convex/react';
 import * as Haptics from 'expo-haptics';
-import { SETTINGS_COPY } from '@klt-cyber/shared';
+import { SETTINGS_COPY, buildPrivacyPolicyUrl } from '@klt-cyber/shared';
 
 import { FontFamily, Spacing } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/use-theme-colors';
@@ -18,6 +18,14 @@ import {
   SettingsHeader,
   SettingsRow,
 } from '@/components/settings/settings-ui';
+
+// Spec 0034, AC-11: the policy lives on the web portal, so a build without
+// the portal address hides the row rather than opening a broken link, and
+// says so once in the dev console, like the portal pointer (spec 0023, AC-6).
+const PRIVACY_POLICY_URL = buildPrivacyPolicyUrl(process.env.EXPO_PUBLIC_PORTAL_URL);
+if (!PRIVACY_POLICY_URL && __DEV__) {
+  console.warn('EXPO_PUBLIC_PORTAL_URL is not set; the Privacy policy row is hidden.');
+}
 
 /**
  * Whether this person signs in with a password (AC-21). `null` while the
@@ -176,6 +184,19 @@ export default function SettingsScreen() {
               body={SETTINGS_COPY.help.rowBody}
               onPress={() => router.push('/settings/help' as any)}
             />
+            {PRIVACY_POLICY_URL ? (
+              <>
+                <SettingsDivider />
+                <SettingsRow
+                  icon="shield-checkmark-outline"
+                  title={SETTINGS_COPY.help.privacyTitle}
+                  body={SETTINGS_COPY.help.privacyBody}
+                  onPress={() => {
+                    Linking.openURL(PRIVACY_POLICY_URL).catch(() => {});
+                  }}
+                />
+              </>
+            ) : null}
           </SettingsGroup>
 
           {account?.user.email ? (
