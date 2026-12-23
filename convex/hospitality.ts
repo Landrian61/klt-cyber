@@ -2456,8 +2456,11 @@ export async function contactOutcomes(
 
   for (const row of rows) {
     if (!isPersonalContactChannel(row.channel)) continue;
-    totals[row.channel] += 1;
+    // A church SMS (spec 0033, AC-7) has no outcome, so it is no attempt to
+    // reach anyone and stays out of the reach rate; every hand logged
+    // contact carries one.
     if (row.outcome === undefined) continue;
+    totals[row.channel] += 1;
     byOutcome.get(row.outcome)![row.channel] += 1;
     if (row.outcome === "reached") reached[row.channel] += 1;
   }

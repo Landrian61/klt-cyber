@@ -21,7 +21,10 @@ import {
   vContactOutcome,
   vFollowUpOutcome,
   vFollowUpStatus,
+  vHospitalityTemplateKey,
   vSex,
+  vSmsKind,
+  vSmsStatus,
   vVisitorConsent,
   vVisitorKind,
   vVisitorListStatus,
@@ -1550,12 +1553,78 @@ export default defineSchema({
     channel: vContactChannel,
     outcome: v.optional(vContactOutcome), // absent for `in_app`
     note: v.optional(v.string()),
+    // Spec 0033: set when this contact is a church SMS, so the history can
+    // say so and show its delivery status.
+    smsMessageId: v.optional(v.id("smsMessages")),
     byUserId: v.id("users"),
     at: v.number(),
   })
     .index("by_visitorId_at", ["visitorId", "at"])
     .index("by_followUpId", ["followUpId"])
     .index("by_at", ["at"]),
+
+  // ── Spec 0033 — Hospitality SMS ───────────────────────────────────────────
+
+  // One church SMS to one visitor. Never holds a phone number: the phone is
+  // read from the visitor at the moment of sending (AC-3, AC-19), so a
+  // withdrawn consent stops every message still waiting. `body` is the text
+  // as filled for this visitor; anonymising blanks it.
+  smsMessages: defineTable({
+    visitorId: v.id("visitors"),
+    kind: vSmsKind,
+    body: v.string(),
+    parts: v.number(),
+    unicode: v.boolean(),
+    // Moves forward only: queued, then sent or not_sent, then delivered or
+    // failed (AC-10).
+    status: vSmsStatus,
+    providerStatus: v.optional(v.string()),
+    failureReason: v.optional(v.string()),
+    providerMessageId: v.optional(v.string()),
+    costText: v.optional(v.string()), // as Africa's Talking writes it
+    sentBy: v.optional(v.id("users")), // absent for the automatic thank you
+    createdAt: v.number(),
+    sentAt: v.optional(v.number()),
+    updatedAt: v.number(),
+  })
+    .index("by_createdAt", ["createdAt"])
+    .index("by_status_createdAt", ["status", "createdAt"])
+    .index("by_visitorId_createdAt", ["visitorId", "createdAt"])
+    .index("by_visitorId_kind", ["visitorId", "kind"])
+    .index("by_providerMessageId", ["providerMessageId"]),
+
+  // The HOD's SMS wordings (AC-12). A built in wording has a row only once
+  // edited (`systemKey` set); deleting that row restores the original. Rows
+  // without `systemKey` are the HOD's own, at most SMS_MAX_CUSTOM_TEMPLATES.
+  smsTemplates: defineTable({
+    systemKey: v.optional(vHospitalityTemplateKey),
+    label: v.string(),
+    body: v.string(),
+    updatedBy: v.id("users"),
+    updatedAt: v.number(),
+  }).index("by_systemKey", ["systemKey"]),
+
+  // SMS settings (AC-18). One row, read with `.first()`; the defaults apply
+  // while it is absent.
+  smsSettings: defineTable({
+    thankYouOn: v.boolean(),
+    pricePerPartUgx: v.optional(v.number()),
+    lowCreditUgx: v.number(),
+    serviceDay: v.number(), // 0 is Sunday
+    serviceTime: v.optional(v.string()), // HH:MM, Kampala
+    updatedBy: v.id("users"),
+    updatedAt: v.number(),
+  }),
+
+  // The last credit reading (AC-15). One row, read with `.first()`.
+  smsAccount: defineTable({
+    balanceUgx: v.optional(v.number()),
+    balanceText: v.optional(v.string()),
+    checkedAt: v.number(),
+    error: v.optional(v.string()),
+    // Set when N38 went out; cleared by a reading at or above the level.
+    lowWarnedAt: v.optional(v.number()),
+  }),
 
   // ── Spec 0026 — the website API ────────────────────────────────────────────
 

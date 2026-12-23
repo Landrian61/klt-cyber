@@ -483,6 +483,7 @@ export type BellDepartmentPage =
   | "messages"
   | "stock"
   | "follow-ups"
+  | "sms"
   | "activities";
 
 /**
@@ -551,6 +552,13 @@ async function resolveBellTarget(
         type: "department",
         departmentName: HOSPITALITY_DEPARTMENT_NAME,
         page: "follow-ups",
+      };
+    case "hospitality_sms_credit":
+      // N38 (spec 0033, AC-15): the SMS credit is low.
+      return {
+        type: "department",
+        departmentName: HOSPITALITY_DEPARTMENT_NAME,
+        page: "sms",
       };
     case "radio_inbox":
       return { type: "radio_inbox" };

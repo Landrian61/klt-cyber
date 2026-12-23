@@ -198,6 +198,9 @@ export const PORTAL_WORK_TYPES = [
   // Spec 0024. N36's notice: a visitor's follow up was given to you, and the
   // calling and logging happen on the portal's Follow ups page.
   'hospitality_follow_up',
+  // Spec 0033. N38's notice: Hospitality's SMS credit is low, and the credit
+  // is read (and the next send planned) on the portal's SMS page.
+  'hospitality_sms_credit',
   // Spec 0028. N42's alert: a giving detail changed. The full, unmasked change
   // is read on the portal's /giving-changes page.
   'giving_change',
@@ -234,6 +237,10 @@ export const PORTAL_WORK_COPY: Record<PortalWorkType, { title: string; body: str
   hospitality_follow_up: {
     title: 'A visitor follow up is yours',
     body: 'A teammate gave you a visitor to follow up. Open Follow ups on the web portal to call, message and record how it went.',
+  },
+  hospitality_sms_credit: {
+    title: 'SMS credit is running low',
+    body: 'Hospitality’s SMS credit is below the level the HOD set. Open SMS on the web portal to see what is left before the next send.',
   },
   giving_change: {
     title: 'Giving details changed',

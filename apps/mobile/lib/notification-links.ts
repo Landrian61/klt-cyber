@@ -70,6 +70,9 @@ export function resolveDeepLinkHref(
     // Spec 0024's N36, a visitor follow up assigned to you: the calling and
     // logging happen on the portal's Follow ups page.
     case 'hospitality_follow_up':
+    // Spec 0033's N38, Hospitality's SMS credit is low: read on the portal's
+    // SMS page.
+    case 'hospitality_sms_credit':
     // Spec 0028's N42, a giving detail changed: the full change is read on
     // the portal's /giving-changes page.
     case 'giving_change':
