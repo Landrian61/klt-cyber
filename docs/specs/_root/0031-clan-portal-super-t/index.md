@@ -39,7 +39,7 @@ Super T, the 24 hour prayer program every Tuesday, gets its rota. The 12 clans h
 - **AC-11**: Clan activities keep showing read-only on the Year Planner, as today. (F3-18)
 
 *Listening*
-- **AC-12**: Listening lists the radio broadcasts of the last 30 days, newest first. Picking one shows which of the clan's members listened in the app, by name, with minutes listened, most first, and how many members listened out of how many. Only in-app listening counts. (F3-15, R1-08)
+- **AC-12**: Listening lists the radio broadcasts of the last 30 days, newest first. Picking one shows which of the clan's verified members listened in the app, by name, with minutes listened, most first, and how many members listened out of how many. Only in-app listening counts. (F3-15, R1-08)
 
 *Super T: the rota*
 - **AC-13**: A Super T week has 24 one-hour gates from Tuesday 6AM to Wednesday 6AM, Kampala time. Gate n (0 to 23) starts at 6AM plus n hours and belongs to the clan at position n mod 12 in the seeded clan order, so each clan holds two gates 12 hours apart. (Section 4.4)
@@ -88,7 +88,7 @@ See [rationale.md](rationale.md).
 | | `outcome` | `"observed" \| "not_observed"`, optional | set when the gate ends |
 | | `markedNotObservedAt`, `markedNotObservedBy` | number, `Id<"users">`, optional | Media's mark |
 | | `updatedAt` | number | |
-| | indexes | `by_week_slot` `["weekKey","slot"]`, `by_clan_week` `["clanId","weekKey"]`, `by_week` `["weekKey"]` | |
+| | indexes | `by_week_slot` `["weekKey","slot"]`, `by_clan_week` `["clanId","weekKey"]` | |
 
 No new fields on existing tables. `groupMessages` and `groupActivities` already carry clan owners.
 
@@ -102,12 +102,13 @@ No new fields on existing tables. `groupMessages` and `groupActivities` already 
 | assigned | elder changes before start | new assignees, N30 to those added |
 | any, started | elder tries to change | refused (`SUPER_T_GATE_STARTED`) |
 | started, assigned | Media marks | `not_observed` mark kept, N32 to the elder |
-| ended | hourly run | `outcome` set: not observed if empty or marked, else observed |
+| ended | hourly run | `outcome` set: not observed if empty or marked, else observed. The run looks back two days only, so a first deploy never records weeks from before the rota existed |
 
 **API surface** (`convex/clanPortal.ts` and `convex/superT.ts`):
 
 | Function | Gate | Notes |
 |---|---|---|
+| `clanPortal.listMyClans` | signed in | every clan for the System Admin, else the clans the caller leads; feeds the hub (AC-2) |
 | `clanPortal.getClanContext` | elder or System Admin, else null | clan name, the caller's standing |
 | `clanPortal.listMembers` / `getMemberProfile` | same | AC-4, AC-5 |
 | `clanPortal.sendMessage` / `listMessages` / `deleteMessage` | same | AC-6, AC-7, N27 |
@@ -120,7 +121,9 @@ No new fields on existing tables. `groupMessages` and `groupActivities` already 
 | `superT.deliverGateReminder` (internal, scheduled) | | AC-17 |
 | `superT.recordEndedGates` (internal, hourly cron) | | AC-20 |
 
-The hub's clan tiles come from `clans.listClans` for the System Admin and from their elder roles for everyone else.
+The hub's clan tiles come from `clanPortal.listMyClans`. The access helpers live in `convex/lib/clanAccess.ts`. The church-time and day-before-reminder helpers that department and clan activities share moved to `convex/lib/activitySchedule.ts`.
+
+Notifications open as follows: N30 and N31 carry the deep link `super_t_gate` (the member's Home, where the gate card is), and N29 carries `super_t_elder` (the elder's Super T page in the portal).
 
 **Value sourcing**:
 
