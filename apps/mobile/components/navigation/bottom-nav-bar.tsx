@@ -5,68 +5,51 @@ import { Ionicons } from '@expo/vector-icons';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  withTiming,
   withSpring,
-  interpolate,
 } from 'react-native-reanimated';
+
+import { APP_TABS, type AppTab, type AppTabKey } from '@klt-cyber/shared';
 
 import { FontFamily } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 
-export type TabName = 'home' | 'radio' | 'giving' | 'updates' | 'more';
+export type TabName = AppTabKey;
 
-interface TabItem {
-  key: TabName;
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  iconActive: keyof typeof Ionicons.glyphMap;
-}
+type TabIcon = { icon: keyof typeof Ionicons.glyphMap; iconActive: keyof typeof Ionicons.glyphMap };
 
-const TABS: TabItem[] = [
-  { key: 'home', label: 'Home', icon: 'home-outline', iconActive: 'home' },
-  { key: 'radio', label: 'Radio', icon: 'radio-outline', iconActive: 'radio' },
-  { key: 'giving', label: 'Give', icon: 'heart-outline', iconActive: 'heart' },
-  { key: 'updates', label: 'Updates', icon: 'megaphone-outline', iconActive: 'megaphone' },
-  { key: 'more', label: 'More', icon: 'grid-outline', iconActive: 'grid-outline' },
-];
+// The five tabs and their order come from the shared list (SRS §4.6.1, spec
+// 0035, AC-1); only the icons are the app's own.
+const TAB_ICONS: Record<TabName, TabIcon> = {
+  home: { icon: 'home-outline', iconActive: 'home' },
+  radio: { icon: 'radio-outline', iconActive: 'radio' },
+  giving: { icon: 'heart-outline', iconActive: 'heart' },
+  updates: { icon: 'megaphone-outline', iconActive: 'megaphone' },
+  community: { icon: 'people-outline', iconActive: 'people' },
+};
+
+type TabItem = AppTab & TabIcon;
+
+const TABS: TabItem[] = APP_TABS.map((tab) => ({ ...tab, ...TAB_ICONS[tab.key] }));
 
 /** Underline width — matches the icon glyph size. */
 const INDICATOR_WIDTH = 22;
 
 export interface BottomNavBarProps {
   activeTab: TabName;
-  isMoreOpen: boolean;
   onTabPress: (tab: TabName) => void;
 }
 
 function TabButton({
   tab,
   isActive,
-  isMoreOpen,
   onPress,
 }: {
   tab: TabItem;
   isActive: boolean;
-  isMoreOpen: boolean;
   onPress: () => void;
 }) {
   const Colors = useThemeColors();
-  const moreRotation = useSharedValue(0);
-
-  useEffect(() => {
-    if (tab.key === 'more') {
-      moreRotation.value = withTiming(isMoreOpen ? 1 : 0, { duration: 200 });
-    }
-  }, [isMoreOpen, tab.key, moreRotation]);
-
-  const iconStyle = useAnimatedStyle(() => {
-    if (tab.key !== 'more') return {};
-    return {
-      transform: [{ rotate: `${interpolate(moreRotation.value, [0, 1], [0, 45])}deg` }],
-    };
-  });
-
-  const isHighlighted = tab.key === 'more' ? isMoreOpen : isActive;
+  const isHighlighted = isActive;
 
   return (
     <Pressable
@@ -76,13 +59,11 @@ function TabButton({
       accessibilityState={{ selected: isHighlighted }}
       accessibilityLabel={tab.label}
     >
-      <Animated.View style={iconStyle}>
-        <Ionicons
-          name={isHighlighted ? tab.iconActive : tab.icon}
-          size={22}
-          color={isHighlighted ? Colors.secondary : Colors.outline}
-        />
-      </Animated.View>
+      <Ionicons
+        name={isHighlighted ? tab.iconActive : tab.icon}
+        size={22}
+        color={isHighlighted ? Colors.secondary : Colors.outline}
+      />
 
       <Text style={[
         styles.label,
@@ -98,7 +79,7 @@ function TabButton({
   );
 }
 
-export function BottomNavBar({ activeTab, isMoreOpen, onTabPress }: BottomNavBarProps) {
+export function BottomNavBar({ activeTab, onTabPress }: BottomNavBarProps) {
   const Colors = useThemeColors();
   const [barWidth, setBarWidth] = useState(0);
 
@@ -143,7 +124,6 @@ export function BottomNavBar({ activeTab, isMoreOpen, onTabPress }: BottomNavBar
           key={tab.key}
           tab={tab}
           isActive={activeTab === tab.key}
-          isMoreOpen={isMoreOpen}
           onPress={() => onTabPress(tab.key)}
         />
       ))}
