@@ -1684,4 +1684,27 @@ export default defineSchema({
     .index("by_at", ["at"])
     .index("by_entityType_at", ["entityType", "at"])
     .index("by_entityId_at", ["entityId", "at"]),
+
+  // Super T, the 24 hour prayer program every Tuesday (spec 0031, SRS 4.4).
+  // One row per gate per week, created the first time it matters: an elder
+  // assigns, Media marks, or the gate ends. Which clan holds which hour is
+  // worked out from the clan order (packages/shared superT.ts) and never
+  // stored, except as `clanId` here, so history keeps the clan that actually
+  // held the gate if the order later changes.
+  superTGates: defineTable({
+    weekKey: v.string(), // the Tuesday's Kampala date, YYYY-MM-DD
+    slot: v.number(), // 0 to 23; gate n starts at Tuesday 6AM plus n hours
+    clanId: v.id("clans"),
+    assigneeIds: v.array(v.id("users")), // at most SUPER_T_GATE_CAPACITY
+    // Who has had N31 for this gate, so nobody is reminded twice even when
+    // they are removed and added back.
+    remindedUserIds: v.array(v.id("users")),
+    // Set when the gate ends (AC-20). Media's mark overrides observed.
+    outcome: v.optional(v.union(v.literal("observed"), v.literal("not_observed"))),
+    markedNotObservedAt: v.optional(v.number()),
+    markedNotObservedBy: v.optional(v.id("users")),
+    updatedAt: v.number(),
+  })
+    .index("by_week_slot", ["weekKey", "slot"])
+    .index("by_clan_week", ["clanId", "weekKey"]),
 });

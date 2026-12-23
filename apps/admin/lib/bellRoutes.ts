@@ -55,6 +55,9 @@ export function bellHref(target: BellTarget): string | null {
     case "giving_change":
       // N42 (spec 0028, AC-28): one giving change, read only.
       return `/giving-changes/${target.id}`;
+    case "clan_super_t":
+      // N29 and N32 (spec 0031): the clan portal's Super T page.
+      return `/elder/${target.clanId}/super-t`;
   }
 }
 

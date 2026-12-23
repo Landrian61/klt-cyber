@@ -41,7 +41,7 @@ _This scope transcribes the already-agreed `spec/BUILD-PLAN.md` into the living 
 | 27 | Hospitality SMS (Africa's Talking) | Week 5 | planned |
 | 32 | Radio Insights with PDF and map | Week 5 | planned |
 | 33 | Library dashboard: collection, stock and free content | Week 5 | in-progress |
-| 23 | Clan portal and Super T | Week 6 | planned |
+| 23 | Clan portal and Super T | Week 6 | in-progress |
 | 29 | Mentorship confirmation and reminders | Week 6 | planned |
 | 30 | Google sign-in | Week 6 | in-progress |
 | 21 | Store readiness and launch content | Pilot | planned |
@@ -498,11 +498,22 @@ SRS: L1-01, L1-04, L3-01, L3-03, 4.7.1, 4.13.3 (both amended by this feature) ·
 
 ## Week 6
 
-### 23. Clan portal and Super T · planned · GA
+### 23. Clan portal and Super T · in-progress · GA
 Track A. Give clan elders their own portal — members, messages, activities, and running the 24-hour Super T prayer rota — the last major piece that depends on Radio (feature 20) being live first.
 **Done when:** F3-07: the clan portal link works (today a 404). F3-11: an elder sees all their clan's members, verified and pending, full profiles. F3-14: an elder assigns at most 2 members per gate from their own clan's verified members, deadline Monday 4PM, reminders Sunday 1PM/8PM (SRS §4.4). F3-15: an elder sees which of their clan members listened to each program, by name, in-app only. F3-18: an elder creates/edits/cancels clan activities, verified members notified and reminded, shown on the Year Planner read-only. ST1-02/ST1-03: Media sees empty gates after the deadline and marks a no-show gate not-observed, notifying the elder.
-- [ ] Design it (spec): `/architect clan portal and Super T`
-Spec: not yet captured
+- [x] Design it (spec): `/architect clan portal and Super T`
+Spec: [0031](../specs/_root/0031-clan-portal-super-t/index.md)
+- [x] Build it: `/develop clan portal and Super T`
+  - [x] Portal shell and Members, satisfies AC-1 to AC-5
+  - [x] Messages and Activities, satisfies AC-6 to AC-11
+  - [x] Listening, satisfies AC-12
+  - [x] Super T rota: plan, assigning, N29 to N31 and the Home card, satisfies AC-13 to AC-19
+  - [x] Super T observation: recording, Media's page, N32 and history, satisfies AC-20 to AC-24
+  - [x] Tests, satisfies AC-25 to AC-27
+- [ ] Verify it: `/check verify clan portal and Super T`
+- [ ] Test it: `/test clan portal and Super T`
+- [ ] Review it (fresh model): `/check review clan portal and Super T`
+- [ ] Document it: `/document clan portal and Super T`
 SRS: F3-07, F3-11, F3-12, F3-13, F3-14, F3-15, F3-18, ST1-01, ST1-02, ST1-03, ST1-04, ST1-05, M8-02
 
 ### 29. Mentorship confirmation and reminders · planned

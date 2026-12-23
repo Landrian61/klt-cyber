@@ -99,4 +99,11 @@ crons.interval(
   internal.websiteApi.refreshFigures
 );
 
+// Super T (spec 0031). Elders with an empty gate are reminded on Sunday at
+// 1PM and 8PM Kampala (10:00 and 17:00 UTC), AC-18. Every hour, just after
+// the hour, each gate that has ended gets its record, AC-20.
+crons.cron("super t elder reminder 1pm", "0 10 * * 0", internal.superT.remindElders);
+crons.cron("super t elder reminder 8pm", "0 17 * * 0", internal.superT.remindElders);
+crons.cron("super t record ended gates", "2 * * * *", internal.superT.recordEndedGates);
+
 export default crons;
