@@ -214,6 +214,7 @@ Spec: [0035](../specs/_root/0035-mobile-shell-home/index.md)
   - [ ] Top-bar menu
   - [ ] Home Coming up
 - [ ] Verify it: `/check verify mobile shell and Home slots`
+- [ ] Test it: `/test mobile shell and Home slots`
 - [ ] Document it: `/document mobile shell and Home slots`
 SRS: M1-01, M1-02, M1-03, M1-04, M2-01, M2-02, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M8-01 · code: `apps/mobile/app/(tabs)/index.tsx`, `apps/mobile/components/navigation/`
 
