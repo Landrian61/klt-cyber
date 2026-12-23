@@ -206,9 +206,17 @@ SRS: A4-02, A4-03, F4-02, M2-05, M4-03 · code: `convex/weeklyPrograms.ts` (3 mu
 ### 12. Mobile shell and Home slots · in-progress
 Track B. Give the app its real tab bar and a Home screen built from real content instead of placeholders, so every later mobile feature has somewhere to slot in.
 **Done when:** M1-01: Home, Radio, Give, Updates, Community on the tab bar, everything else in the top-bar menu. M1-02: every menu item works — nothing locked or dead. M2-01/M2-02: Home shows the current theme and the Team Leader's welcome, vision and core values, authored by Pastoral. M2-04: a "Live now" card opens Radio when live, hidden otherwise. M2-06/M2-07: Home shows upcoming events/activities and the visitor's own membership status (pending, sent back with reason, or become-a-member). M2-08: empty sections don't render.
-- [ ] Design remaining work (spec): `/architect mobile shell and Home slots`
-Spec: not yet captured
-SRS: M1-01, M1-02, M1-03, M1-04, M2-01, M2-02, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M8-01 · code: `apps/mobile/app/(tabs)/index.tsx`, `apps/mobile/components/navigation/`
+- [x] Design remaining work (spec): `/architect mobile shell and Home slots`
+Spec: [0035](../specs/_root/0035-mobile-shell-home/index.md)
+- [x] Build it: `/develop mobile shell and Home slots`
+  - [x] Shared tab and menu lists
+  - [x] Five tabs with Community
+  - [x] Top-bar menu
+  - [x] Home Coming up
+- [ ] Verify it: `/check verify mobile shell and Home slots` (needs a preview build; steps in the spec's verify.md)
+- [x] Test it: `/test mobile shell and Home slots` (shared guard test `appShell.test.ts`; the mobile app has no unit test runner)
+- [ ] Document it: `/document mobile shell and Home slots`
+SRS: M1-01, M1-02, M1-03, M1-04, M2-01, M2-02, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M8-01 · code: `packages/shared/src/constants/appShell.ts`, `apps/mobile/app/(tabs)/_layout.tsx`, `apps/mobile/app/(tabs)/index.tsx`, `apps/mobile/app/(tabs)/community.tsx`, `apps/mobile/components/navigation/` (`app-menu.tsx`, `top-bar.tsx`, `bottom-nav-bar.tsx`), `apps/mobile/components/directory/members-screen.tsx`
 
 ### 15. Updates "My groups", Events & Programs, add to calendar · in-progress
 Track B. Give members one place to find their department/clan messages and every upcoming church happening, with a one-tap way to remember it.

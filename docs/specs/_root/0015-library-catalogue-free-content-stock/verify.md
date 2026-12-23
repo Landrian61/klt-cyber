@@ -62,7 +62,7 @@ Push the schema first (`pnpm convex`), then seed departments if your deployment 
 
 ## Member browse
 
-- [ ] As Vic, open More → Library → the Library screen opens, listing visible items newest first with cover, title, author and category → AC-13, AC-30
+- [ ] As Vic, open the top-bar menu → Library (the More panel until spec 0035) → the Library screen opens, listing visible items newest first with cover, title, author and category → AC-13, AC-30
 - [ ] Sign out and call `listCatalogue` → nothing comes back → AC-13
 - [ ] Search a title fragment in the wrong case, then an author fragment → both match; add a category chip, an `itemType` chip and the Physical segment → all of them narrow together rather than replacing each other; search something absent → an empty state, not a blank screen → AC-14
 - [ ] Switch the segment to Free → only digital items, each marked "Free" with no price and no desk line → AC-14, AC-19
