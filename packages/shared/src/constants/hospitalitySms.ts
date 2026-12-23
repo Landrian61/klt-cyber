@@ -315,6 +315,7 @@ export const SMS_NOT_SENT_REASONS = {
   noConsent: 'No longer agreed to contact',
   notSetUp: 'SMS was not set up when it was due to go',
   requestFailed: 'Africa’s Talking could not be reached',
+  tooLong: `The wording is longer than ${SMS_MAX_PARTS} SMS parts once filled in`,
 } as const;
 
 // -- Africa's Talking (AC-9, AC-10, AC-15) --------------------------------

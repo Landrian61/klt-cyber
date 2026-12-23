@@ -114,4 +114,14 @@ crons.cron("super t elder reminder 1pm", "0 10 * * 0", internal.superT.remindEld
 crons.cron("super t elder reminder 8pm", "0 17 * * 0", internal.superT.remindElders);
 crons.cron("super t record ended gates", "2 * * * *", internal.superT.recordEndedGates);
 
+// Hospitality SMS credit (spec 0033, AC-15). Hourly at forty past, off the
+// hour like the rest. Does nothing until the Africa's Talking settings exist.
+crons.cron("hospitality sms credit", "40 * * * *", internal.hospitalitySms.refreshCredit);
+
+// The automatic thank you, N39 (spec 0033, AC-17). 15:30 UTC is 18:30
+// Kampala, the evening of the visit. Each visitor gets at most one, so a
+// repeated run sends nothing twice. Does nothing until the account is set up
+// or while the HOD has it turned off.
+crons.cron("hospitality sms thank you", "30 15 * * *", internal.hospitalitySms.sendThankYous);
+
 export default crons;
