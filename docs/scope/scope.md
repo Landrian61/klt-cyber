@@ -464,8 +464,19 @@ SRS: M9-01, M9-02, M9-03, M9-04, M9-05, M9-06, M9-07, M9-08, FN1-01, FN1-02, FN1
 ### 19. Pastoral: Home content, church overview, Radio inbox · in-progress · GA
 Track A. Give the Pastoral team the spiritual-voice tools (themes, welcome message, vision) and a read-only view across the whole church, without any Administration powers.
 **Done when:** PS1-01: annual/monthly themes move from `/system-admin` to Pastoral, warning when next month has none. PS1-02/PS1-03: the Team Leader's welcome/photo and the vision/core values are editable here (M2-02). PS2-01/PS2-02: prayer requests are always anonymous; testimonies carry the sender's name. PS2-03: Pastoral and Media see requests/testimonies arrive live, grouped by broadcast. PS3-01/PS3-02: every department and clan visible read-only, including contact details.
-- [ ] Design remaining work (spec): `/architect Pastoral home and church overview`
-Spec: not yet captured
+- [x] Design remaining work (spec): `/architect Pastoral home and church overview`
+Spec: [0029](../specs/_root/0029-pastoral-home-overview-inbox/index.md)
+- [ ] Build it: `/develop Pastoral home and church overview`
+  - [ ] Thin thread: Home content end to end, from the shared schema and the `managePastoral` capability to the Welcome and Our vision cards on Home, satisfies AC-1, AC-2, AC-7 to AC-11
+  - [ ] Themes move to Pastoral, with the next month warning and the `/system-admin/content` redirect, satisfies AC-4 to AC-6
+  - [ ] Radio inbox for Pastoral: read on air, hide and unhide, prayed for widened, N34 routed, satisfies AC-12 to AC-15
+  - [ ] Church overview: departments, clans, rosters, clan lists and membership, read-only, satisfies AC-3, AC-16 to AC-18
+  - [ ] Pastoral dashboard with the five cards, satisfies AC-20
+  - [ ] Permission and privacy tests, satisfies AC-21 to AC-23
+- [ ] Verify it: `/check verify Pastoral home and church overview`
+- [ ] Test it: `/test Pastoral home and church overview`
+- [ ] Review it (fresh model): `/check review Pastoral home and church overview`
+- [ ] Document it: `/document Pastoral home and church overview`
 SRS: PS1-01, PS1-02, PS1-03, PS2-01, PS2-02, PS2-03, PS2-04, PS2-05, PS2-06, PS3-01, PS3-02, PS3-03, PS3-04, PS4-01, R1-09 · code: `convex/themes.ts`, `apps/admin/app/(admin)/system-admin/content/ThemesManager.tsx` (themes editing exists at the wrong location)
 
 ### 27. Hospitality SMS (Africa's Talking) · planned · GA
