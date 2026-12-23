@@ -50,6 +50,27 @@ export const IN_APP_MESSAGE_MAX = 500;
 /** How many app visitors one in app message may reach at once (AC-21). */
 export const IN_APP_MESSAGE_MAX_RECIPIENTS = 50;
 
+/** How many visitors one church SMS send may reach at once (spec 0033, AC-4). */
+export const SMS_MAX_RECIPIENTS = 50;
+
+/** The most SMS parts one filled message may take (spec 0033, AC-6). */
+export const SMS_MAX_PARTS = 6;
+
+/** Custom SMS wordings the HOD may add beside the built in three (spec 0033, AC-12). */
+export const SMS_MAX_CUSTOM_TEMPLATES = 20;
+
+/** An SMS wording's label (spec 0033, AC-12). */
+export const SMS_TEMPLATE_LABEL_MAX = 60;
+
+/** An SMS wording's body, before placeholders are filled (spec 0033, AC-12). */
+export const SMS_TEMPLATE_BODY_MAX = 480;
+
+/** The highest price per SMS part the HOD may enter, in shillings (spec 0033, AC-18). */
+export const SMS_PRICE_PER_PART_MAX_UGX = 10_000;
+
+/** The highest low credit level the HOD may set, in shillings (spec 0033, AC-18). */
+export const SMS_LOW_CREDIT_MAX_UGX = 100_000_000;
+
 /** How far back a visit may be recorded, in days (AC-5). */
 export const VISIT_BACKDATE_MAX_DAYS = 30;
 
@@ -217,6 +238,19 @@ export const HOSPITALITY_ERROR_CODES = [
   'HOSPITALITY_PROFILE_NOT_VERIFIED',
   'HOSPITALITY_RANGE_INVALID',
   'HOSPITALITY_PERIOD_INVALID',
+  'HOSPITALITY_SMS_NOT_SET_UP',
+  'HOSPITALITY_SMS_LEAD_ONLY',
+  'HOSPITALITY_SMS_RECIPIENT_COUNT',
+  'HOSPITALITY_SMS_CANNOT_RECEIVE',
+  'HOSPITALITY_SMS_TOO_MANY_PARTS',
+  'HOSPITALITY_SMS_APP_LINK_MISSING',
+  'HOSPITALITY_SMS_TEMPLATE_NOT_FOUND',
+  'HOSPITALITY_SMS_TEMPLATE_LIMIT',
+  'HOSPITALITY_SMS_TEMPLATE_LABEL_REQUIRED',
+  'HOSPITALITY_SMS_TEMPLATE_LABEL_TOO_LONG',
+  'HOSPITALITY_SMS_TEMPLATE_BODY_REQUIRED',
+  'HOSPITALITY_SMS_TEMPLATE_BODY_TOO_LONG',
+  'HOSPITALITY_SMS_SETTINGS_INVALID',
 ] as const;
 export type HospitalityErrorCode = (typeof HOSPITALITY_ERROR_CODES)[number];
 
@@ -273,6 +307,24 @@ export const HOSPITALITY_ERROR_MESSAGES: Record<HospitalityErrorCode, string> = 
   HOSPITALITY_PROFILE_NOT_VERIFIED: 'Only a verified member can be placed in a clan.',
   HOSPITALITY_RANGE_INVALID: `Choose a range of at most ${REPORT_MAX_RANGE_DAYS} days, with the start before the end.`,
   HOSPITALITY_PERIOD_INVALID: 'Choose 4 weeks, 12 weeks or 6 months.',
+  HOSPITALITY_SMS_NOT_SET_UP:
+    'SMS is not set up yet. Once the church’s Africa’s Talking account is ready, the System Admin adds its settings and sending starts working.',
+  HOSPITALITY_SMS_LEAD_ONLY:
+    'Only Hospitality’s HOD, a delegate or a System Admin can change SMS wordings and settings.',
+  HOSPITALITY_SMS_RECIPIENT_COUNT: `Choose between 1 and ${SMS_MAX_RECIPIENTS} visitors who can receive an SMS.`,
+  HOSPITALITY_SMS_CANNOT_RECEIVE:
+    'One of the visitors you chose can no longer receive an SMS (no consent, no phone, or no longer a visitor). Refresh the list and try again.',
+  HOSPITALITY_SMS_TOO_MANY_PARTS: `Once the names and dates are filled in, a message can be at most ${SMS_MAX_PARTS} SMS parts. Shorten it and try again.`,
+  HOSPITALITY_SMS_APP_LINK_MISSING:
+    'The app link is not set up yet, so a message with {appLink} cannot be sent. Remove it, or ask the System Admin to add the link.',
+  HOSPITALITY_SMS_TEMPLATE_NOT_FOUND: 'That wording no longer exists. Refresh and try again.',
+  HOSPITALITY_SMS_TEMPLATE_LIMIT: `You can keep at most ${SMS_MAX_CUSTOM_TEMPLATES} wordings of your own. Delete one first.`,
+  HOSPITALITY_SMS_TEMPLATE_LABEL_REQUIRED: 'Give the wording a name.',
+  HOSPITALITY_SMS_TEMPLATE_LABEL_TOO_LONG: `A wording’s name can be at most ${SMS_TEMPLATE_LABEL_MAX} characters.`,
+  HOSPITALITY_SMS_TEMPLATE_BODY_REQUIRED: 'Write the wording first.',
+  HOSPITALITY_SMS_TEMPLATE_BODY_TOO_LONG: `A wording can be at most ${SMS_TEMPLATE_BODY_MAX} characters.`,
+  HOSPITALITY_SMS_SETTINGS_INVALID:
+    'Check the settings: the price and the low credit level must be whole shillings, and the time must look like 09:00.',
 };
 
 /** True only for a code this feature defines. */
@@ -457,8 +509,9 @@ export const HOSPITALITY_TEMPLATE_KEYS = [
 export type HospitalityTemplateKey = (typeof HOSPITALITY_TEMPLATE_KEYS)[number];
 
 /**
- * The fixed wordings the one tap buttons pre fill (AC-17). Feature 27 makes
- * these editable by the HOD (H3-02); until then they live here.
+ * The built in wordings (AC-17). The HOD may edit them (spec 0033, AC-12):
+ * an edit is stored in `smsTemplates`, and these stay the defaults when no
+ * edit exists or it is restored.
  */
 export const HOSPITALITY_MESSAGE_TEMPLATES: Record<
   HospitalityTemplateKey,
@@ -484,25 +537,34 @@ export const HOSPITALITY_MESSAGE_TEMPLATES: Record<
 export interface HospitalityTemplateValues {
   firstName: string;
   visitDate?: string;
+  /** Already worded, e.g. "Sunday 28 December at 9:00 AM" (spec 0033, AC-8). */
+  nextService?: string;
   appLink?: string;
 }
 
 /**
- * A template with its placeholders filled (AC-17). A placeholder whose value
- * is missing becomes an empty string rather than staying as `{name}`, so a
- * visitor never receives a raw brace.
+ * Any wording with its placeholders filled (AC-17; spec 0033, AC-8). A
+ * placeholder whose value is missing becomes an empty string rather than
+ * staying as `{name}`, so a visitor never receives a raw brace, and the
+ * space it leaves before a full stop or comma is closed up.
  */
+export function fillHospitalityBody(body: string, values: HospitalityTemplateValues): string {
+  return body
+    .replace(/\{firstName\}/g, values.firstName)
+    .replace(/\{visitDate\}/g, values.visitDate ? formatVisitDay(values.visitDate) : '')
+    .replace(/\{nextService\}/g, values.nextService ?? '')
+    .replace(/\{appLink\}/g, values.appLink ?? '')
+    .replace(/[ \t]+([.,!?])/g, '$1')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
+/** A built in template with its placeholders filled (AC-17). */
 export function fillHospitalityTemplate(
   key: HospitalityTemplateKey,
   values: HospitalityTemplateValues,
 ): string {
-  const { body } = HOSPITALITY_MESSAGE_TEMPLATES[key];
-  return body
-    .replace(/\{firstName\}/g, values.firstName)
-    .replace(/\{visitDate\}/g, values.visitDate ? formatVisitDay(values.visitDate) : '')
-    .replace(/\{appLink\}/g, values.appLink ?? '')
-    .replace(/\s+([.,!?])/g, '$1')
-    .trim();
+  return fillHospitalityBody(HOSPITALITY_MESSAGE_TEMPLATES[key].body, values);
 }
 
 // -- One tap contact links ---------------------------------------------------
