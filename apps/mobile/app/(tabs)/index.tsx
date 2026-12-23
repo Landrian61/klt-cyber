@@ -3,7 +3,8 @@ import {
 } from 'react-native';
 import { Component, useMemo, useState, type ReactNode } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
+import type { FunctionReturnType } from 'convex/server';
 import { useQuery } from 'convex/react';
 import { useTodayKey } from '@/hooks/use-today-key';
 import Animated, { FadeInUp, useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
@@ -180,22 +181,71 @@ function ProgramCard({ program, index }: { program: ProgramOccurrence; index: nu
 
 // ── Section 3 & 4: Events ─────────────────────────────────────────────────────
 
-/** Convex-backed event card (remote cover, tonal-gradient fallback). Used for
- * both the "Upcoming events" row and the "Featured" slider — `size` only
- * changes the card's footprint. */
+/** What one card on Home shows, from either a church event (Featured) or a
+ * row of the merged upcoming list (Coming up, spec 0035). */
+interface HomeCardItem {
+  key: string;
+  title: string;
+  startDateTime: number;
+  location?: string;
+  coverImageUrl?: string;
+  cancelled: boolean;
+  cancellationReason?: string;
+  /** Who it belongs to (`Church`, or the department's or clan's name). */
+  tag?: string;
+  href: Href;
+}
+
+/** One row of api.upcoming.listUpcomingForMember (spec 0010), derived from the
+ * query so the shape cannot drift from it. */
+type UpcomingItem = NonNullable<
+  FunctionReturnType<typeof api.upcoming.listUpcomingForMember>
+>[number];
+
+function cardFromEvent(event: Doc<'events'>): HomeCardItem {
+  return {
+    key: event._id,
+    title: event.title,
+    startDateTime: event.startDateTime,
+    location: event.location ?? undefined,
+    coverImageUrl: event.coverImageUrl ?? undefined,
+    cancelled: event.cancelledAt !== undefined,
+    cancellationReason: event.cancellationReason ?? undefined,
+    href: `/event-detail?id=${event._id}` as Href,
+  };
+}
+
+// The same detail screen the Events screen opens for that row (AC-10).
+function cardFromUpcoming(item: UpcomingItem): HomeCardItem {
+  return {
+    key: `${item.kind}:${item.id}`,
+    title: item.title,
+    startDateTime: item.startDateTime,
+    location: item.location ?? undefined,
+    coverImageUrl: item.coverImageUrl ?? undefined,
+    cancelled: item.cancelled,
+    cancellationReason: item.cancellationReason ?? undefined,
+    tag: item.tag,
+    href: `/item-detail?kind=${item.kind}&id=${item.id}` as Href,
+  };
+}
+
+/** Event card (remote cover, tonal-gradient fallback). Used for both the
+ * "Coming up" row and the "Featured" slider; `size` only changes the card's
+ * footprint, and a tag shows where the item has one. */
 function EventCard({
-  event, index, size = 'default',
-}: { event: Doc<'events'>; index: number; size?: 'default' | 'featured' }) {
+  item, index, size = 'default',
+}: { item: HomeCardItem; index: number; size?: 'default' | 'featured' }) {
   const Colors = useThemeColors();
   const router = useRouter();
   const scale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const cardStyle = size === 'featured' ? styles.featuredCard : styles.eventCard;
-  // A cancelled event stays listed until it ends, marked, with its reason
+  // A cancelled item stays listed until it ends, marked, with its reason
   // where one was given (spec 0021, AC-19), the same as the Events screen.
-  const cancelled = event.cancelledAt !== undefined;
+  const cancelled = item.cancelled;
   const cancelledNote = cancelled
-    ? `Cancelled${event.cancellationReason ? `. ${event.cancellationReason}` : ''}`
+    ? `Cancelled${item.cancellationReason ? `. ${item.cancellationReason}` : ''}`
     : '';
   return (
     <Animated.View entering={FadeInUp.duration(300).delay(200 + index * 60)}>
@@ -204,20 +254,26 @@ function EventCard({
         onPressOut={() => { scale.value = withTiming(1, { duration: 150 }); }}
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          router.push(`/event-detail?id=${event._id}`);
+          router.push(item.href);
         }}
         style={[cardStyle, animatedStyle]}
         accessibilityRole="button"
-        accessibilityLabel={`${event.title}, ${formatEventDate(event.startDateTime)}${cancelled ? `, ${cancelledNote}` : ''}`}
+        accessibilityLabel={[
+          item.title,
+          item.tag,
+          formatEventDate(item.startDateTime),
+          cancelledNote,
+        ].filter(Boolean).join(', ')}
       >
-        <Cover uri={event.coverImageUrl} index={index + 1} imageRadius={Radius.lg} style={styles.eventCardImage}>
+        <Cover uri={item.coverImageUrl} index={index + 1} imageRadius={Radius.lg} style={styles.eventCardImage}>
           <View style={styles.eventCardScrim}>
             <View style={styles.eventCardBadges}>
               <View style={[styles.eventDatePill, { backgroundColor: Colors.primaryLight }]}>
                 <Text style={[styles.eventDateText, { color: Colors.primary }]} numberOfLines={1}>
-                  {formatEventDate(event.startDateTime)}
+                  {formatEventDate(item.startDateTime)}
                 </Text>
               </View>
+              {item.tag && <Badge label={item.tag} variant="group" />}
               {cancelled && <Badge label="Cancelled" variant="cancelled" />}
             </View>
             <View>
@@ -225,12 +281,12 @@ function EventCard({
                 style={[styles.eventCardName, cancelled && styles.eventCardNameCancelled]}
                 numberOfLines={2}
               >
-                {event.title}
+                {item.title}
               </Text>
               <Text style={styles.eventCardMeta} numberOfLines={1}>
-                {cancelled && event.cancellationReason
-                  ? event.cancellationReason
-                  : `${formatClockTime(event.startDateTime)}${event.location ? ` · ${event.location}` : ''}`}
+                {cancelled && item.cancellationReason
+                  ? item.cancellationReason
+                  : `${formatClockTime(item.startDateTime)}${item.location ? ` · ${item.location}` : ''}`}
               </Text>
             </View>
           </View>
@@ -345,12 +401,14 @@ function HomeScreenContent() {
     calendar?.filter((item): item is ProgramOccurrence => item.type === 'program') ?? []
   ).slice(0, 8);
 
-  const upcomingEvents = useQuery(api.events.listUpcomingEvents, { limit: 8 });
+  // Church events and the member's own department and clan activities,
+  // merged, tagged and audience filtered on the server (M2-06, spec 0035).
+  const comingUp = useQuery(api.upcoming.listUpcomingForMember, { limit: 8 });
 
   // AC-2: Convex's useQuery keeps serving its last known value while
   // offline, so once anything has loaded, offline only needs a banner — the
   // full offline ErrorState is reserved for the no-data-yet case.
-  const hasAnyData = [themes, featured, calendar, upcomingEvents].some((v) => v !== undefined);
+  const hasAnyData = [themes, featured, calendar, comingUp].some((v) => v !== undefined);
   if (isOffline && !hasAnyData) {
     return <ErrorState cause="offline" />;
   }
@@ -404,17 +462,18 @@ function HomeScreenContent() {
         </>
       )}
 
-      {/* Section 3 — Upcoming events (Convex: events.listUpcomingEvents) */}
-      {upcomingEvents && upcomingEvents.length > 0 && (
+      {/* Section 3: Coming up (Convex: upcoming.listUpcomingForMember, spec 0035) */}
+      {comingUp && comingUp.length > 0 && (
         <>
           <Animated.View entering={FadeInUp.duration(400).delay(320)} style={styles.sectionHeaderRow}>
-            <Text style={[styles.sectionTitle, { color: Colors.onSurface }]}>Upcoming events</Text>
+            <Text style={[styles.sectionTitle, { color: Colors.onSurface }]}>Coming up</Text>
             <Button label="See all" variant="textLink" onPress={() => router.push('/events')} />
           </Animated.View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cardsRow}>
-            {upcomingEvents.map((event, index) => (
-              <EventCard key={event._id} event={event} index={index} />
-            ))}
+            {comingUp.map((item, index) => {
+              const card = cardFromUpcoming(item);
+              return <EventCard key={card.key} item={card} index={index} />;
+            })}
           </ScrollView>
         </>
       )}
@@ -427,7 +486,7 @@ function HomeScreenContent() {
           </Animated.View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cardsRow}>
             {featured.map((event, index) => (
-              <EventCard key={event._id} event={event} index={index} size="featured" />
+              <EventCard key={event._id} item={cardFromEvent(event)} index={index} size="featured" />
             ))}
           </ScrollView>
         </>
@@ -554,7 +613,7 @@ const styles = StyleSheet.create({
   eventDateText: { fontFamily: FontFamily.bodySemiBold, fontSize: 10, lineHeight: 14 },
   eventCardName: { fontFamily: FontFamily.bodySemiBold, fontSize: 15, lineHeight: 20, color: '#FFFFFF' },
   eventCardNameCancelled: { textDecorationLine: 'line-through' },
-  eventCardBadges: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2] },
+  eventCardBadges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing[2] },
   eventCardMeta: { fontFamily: FontFamily.body, fontSize: 11, lineHeight: 16, color: 'rgba(255,255,255,0.80)', marginTop: 2 },
   // Devotional card
   devotionalHeader: {
