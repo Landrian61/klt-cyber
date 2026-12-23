@@ -188,7 +188,7 @@ export function DepartmentActivities({
 
       {(creating || editing) && (
         <ActivityDialog
-          departmentId={departmentId}
+          owner={{ kind: "department", departmentId }}
           activity={editing}
           canCancel={can.cancelActivity}
           onClose={() => {
