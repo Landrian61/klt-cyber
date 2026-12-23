@@ -91,6 +91,9 @@ export const SETTINGS_COPY = {
       `${name} looks after the KLT app. Send a WhatsApp message and ${name} will get back to you.`,
     button: 'Message on WhatsApp',
     notSetUp: "Help isn't set up in this build yet",
+    // The Privacy policy row under Help & Support (spec 0034, AC-11).
+    privacyTitle: 'Privacy policy',
+    privacyBody: 'What the app keeps and who can see it.',
   },
   portal: {
     title: 'You have work on the web portal',
