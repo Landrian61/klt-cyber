@@ -541,6 +541,8 @@ export const listActivities = query({
         startTime: churchLocalTime(a.startDateTime),
         endTime: churchLocalTime(a.endDateTime),
         coverImageUrl: (await resolveMediaUrl(a.coverImageUrl)) ?? null,
+        // The stored key, which the edit form hands back unchanged.
+        imageKey: a.coverImageUrl ?? null,
         cancelled: a.cancelledAt !== undefined,
         cancellationReason: a.cancellationReason ?? null,
         past: a.endDateTime < now,
