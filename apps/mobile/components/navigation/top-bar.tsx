@@ -9,15 +9,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontFamily, Spacing, GoldGradient } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { Button } from '@/components/ui/button';
+import { APP_MENU_LABEL } from '@klt-cyber/shared';
 
 export interface TopBarProps {
   title?: string;
   unreadCount?: number;
   userInitials?: string;
   userPhoto?: string;
+  /** Whether the top-bar menu is open (spec 0035, AC-5). */
+  isMenuOpen?: boolean;
+  /** Opens or closes the top-bar menu. Without it the menu button is hidden. */
+  onMenuPress?: () => void;
 }
 
-export function TopBar({ title, unreadCount = 0, userInitials = 'U' }: TopBarProps) {
+export function TopBar({ title, unreadCount = 0, userInitials = 'U', isMenuOpen = false, onMenuPress }: TopBarProps) {
   const Colors = useThemeColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -35,8 +40,23 @@ export function TopBar({ title, unreadCount = 0, userInitials = 'U' }: TopBarPro
           {title && <Text style={[styles.pageTitle, { color: Colors.onSurface }]}>{title}</Text>}
         </View>
 
-        {/* Right — bell + avatar */}
+        {/* Right: menu, bell, avatar */}
         <View style={styles.rightGroup}>
+          {onMenuPress && (
+            <Button
+              variant="icon"
+              onPress={onMenuPress}
+              accessibilityLabel={isMenuOpen ? `${APP_MENU_LABEL}, open` : APP_MENU_LABEL}
+              icon={
+                <Ionicons
+                  name={isMenuOpen ? 'close' : 'menu'}
+                  size={24}
+                  color={isMenuOpen ? Colors.secondary : Colors.onSurfaceVariant}
+                />
+              }
+            />
+          )}
+
           {/* Notification bell */}
           <Button
             variant="icon"
