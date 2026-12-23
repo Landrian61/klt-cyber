@@ -17,6 +17,12 @@ const nextConfig: NextConfig = {
         destination: "/sign-in",
         permanent: false,
       },
+      // Spec 0029: themes moved from System Admin to Pastoral's Home content.
+      {
+        source: "/system-admin/content",
+        destination: "/areas-of-service/pastoral/home-content",
+        permanent: true,
+      },
       {
         source: "/admin/devotionals",
         destination: "/areas-of-service/media/devotionals",

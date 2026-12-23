@@ -3,7 +3,8 @@
 import type { ReactNode } from "react";
 import { Label } from "@/components/shadcn/label";
 
-// Shared helpers for the content-management screens. Content timestamps are
+// Shared helpers for Pastoral's content forms (moved from System Admin's
+// Content page by spec 0029). Content timestamps are
 // stored as unix ms; the forms edit them through native date / datetime-local
 // inputs, so these converters bridge the two. Times are interpreted in the
 // admin's browser-local timezone (fine for a single-site church admin).

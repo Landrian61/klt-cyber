@@ -6,6 +6,7 @@ import { DepartmentDashboard } from "@/components/department/DepartmentDashboard
 import { HospitalityDashboard } from "@/components/hospitality/HospitalityDashboard";
 import { LibraryDashboard } from "@/components/library/LibraryDashboard";
 import { GivingAtAGlance } from "@/components/giving/GivingAtAGlance";
+import { PastoralAtAGlance } from "@/components/pastoral/PastoralAtAGlance";
 
 /**
  * Every shell route is this thin on purpose (spec 0012, AC-2): the page knows
@@ -56,8 +57,13 @@ export default function DepartmentDashboardPage({
             basePath={basePath}
             canViewRoster={shell.can.viewRoster}
             // Spec 0028, AC-29. Finance only: `viewGiving` is granted nowhere else.
+            // Spec 0029, AC-20. Pastoral only: `managePastoral` is granted nowhere else.
             extra={
-              shell.can.viewGiving ? <GivingAtAGlance basePath={basePath} /> : undefined
+              shell.can.viewGiving ? (
+                <GivingAtAGlance basePath={basePath} />
+              ) : shell.can.managePastoral ? (
+                <PastoralAtAGlance basePath={basePath} />
+              ) : undefined
             }
           />
         )

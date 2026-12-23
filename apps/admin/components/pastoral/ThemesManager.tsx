@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useMutation } from "convex/react";
+import { nextMonthThemeWarning } from "@klt-cyber/shared";
 import { useAuthQuery } from "@/lib/useAuthQuery";
 import { api, type Doc, type Id } from "@/lib/api";
 import { Button } from "@/components/shadcn/button";
@@ -39,7 +40,7 @@ import {
   formatDate,
   toDateInput,
   fromDateInput,
-} from "./shared";
+} from "./contentForm";
 
 type Theme = Doc<"themes">;
 type Scope = "annual" | "monthly";
@@ -69,8 +70,15 @@ function isCurrent(theme: Theme): boolean {
   return theme.periodStart <= now && now <= theme.periodEnd;
 }
 
+/**
+ * The annual and monthly themes on members' Home tab, now kept by Pastoral
+ * (spec 0029, AC-4, AC-5; moved from System Admin's Content page). Warns when
+ * next month has no monthly theme yet, so the Home tab is never left bare on
+ * the 1st.
+ */
 export function ThemesManager() {
   const themes = useAuthQuery(api.themes.listThemes, {});
+  const gap = useAuthQuery(api.themes.getNextMonthThemeGap, {});
   const createTheme = useMutation(api.themes.createTheme);
   const updateTheme = useMutation(api.themes.updateTheme);
   const deleteTheme = useMutation(api.themes.deleteTheme);
@@ -171,6 +179,12 @@ export function ThemesManager() {
           New theme
         </Button>
       </div>
+
+      {gap?.missing && (
+        <p role="status" className="rounded-md bg-surface-low px-4 py-3 font-body text-sm text-on-surface">
+          {nextMonthThemeWarning(gap.label)}
+        </p>
+      )}
 
       {!themes ? (
         <p className="font-body text-sm text-outline">Loading…</p>
