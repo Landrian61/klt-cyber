@@ -51,6 +51,8 @@ export function bellHref(target: BellTarget): string | null {
       // N34 goes to Pastoral's HOD and delegates, who can't open Media's
       // portal, so it opens Pastoral's own inbox page (spec 0029, AC-15).
       return `${departmentHref(PASTORAL_DEPARTMENT_NAME)}/radio-inbox`;
+    case "mentorship":
+      return "/areas-of-service/admin/mentorship";
     case "costs":
       return "/areas-of-service/admin/costs";
     case "system_admin":

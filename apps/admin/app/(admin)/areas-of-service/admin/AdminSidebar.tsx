@@ -9,11 +9,14 @@ import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/shadcn/sidebar";
 import { SidebarBrandHeader } from "@/components/brand/SidebarBrandHeader";
+import { api } from "@/lib/api";
+import { useAuthQuery } from "@/lib/useAuthQuery";
 
 // The Administration rail, built on shadcn's Sidebar (collapsible="icon") —
 // the icon-only rail, mobile drawer, Cmd/Ctrl+B shortcut, and rail-drag toggle
@@ -26,6 +29,8 @@ interface NavItem {
   /** Active only on an exact pathname match (the section landing page). */
   exact?: boolean;
   icon: ReactNode;
+  /** A live count shown beside the label. */
+  countKey?: "mentorship";
 }
 
 interface NavGroup {
@@ -86,6 +91,28 @@ const NAV_GROUPS: NavGroup[] = [
           >
             <path d="M5 4.5h11l3 3V19a.5.5 0 0 1-.5.5h-13A.5.5 0 0 1 5 19V5a.5.5 0 0 1 .5-.5Z" />
             <path d="m9 12.5 2 2 4-4.5" />
+          </svg>
+        ),
+      },
+      {
+        // Spec 0030, AC-6: waiting mentorship completions, with a count.
+        href: "/areas-of-service/admin/mentorship",
+        label: "Mentorship",
+        countKey: "mentorship",
+        icon: (
+          <svg
+            className={iconClass}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M2.5 9 12 4.5 21.5 9 12 13.5 2.5 9Z" />
+            <path d="M6.5 11v4.5c0 1.5 2.5 3 5.5 3s5.5-1.5 5.5-3V11" />
+            <path d="M21.5 9v5" />
           </svg>
         ),
       },
@@ -335,6 +362,10 @@ export function AdminSidebar({
   isSystemAdmin?: boolean;
 }) {
   const pathname = usePathname();
+  const mentorshipCount = useAuthQuery(api.mentorship.countMentorshipRequests, {});
+  const counts: Record<NonNullable<NavItem["countKey"]>, number> = {
+    mentorship: mentorshipCount ?? 0,
+  };
   const groups = isSystemAdmin
     ? [...NAV_GROUPS, SYSTEM_ADMIN_GROUP]
     : NAV_GROUPS;
@@ -369,6 +400,11 @@ export function AdminSidebar({
                         <span>{item.label}</span>
                       </Link>
                     </SidebarMenuButton>
+                    {item.countKey && counts[item.countKey] > 0 && (
+                      <SidebarMenuBadge className="font-mono text-sidebar-primary">
+                        {counts[item.countKey]}
+                      </SidebarMenuBadge>
+                    )}
                   </SidebarMenuItem>
                 );
               })}
