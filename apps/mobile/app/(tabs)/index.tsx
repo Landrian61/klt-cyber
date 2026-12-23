@@ -18,6 +18,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { OfflineBanner } from '@/components/ui/offline-banner';
 import { LiveNowCard } from '@/components/radio/live-now-card';
 import { ProfileCompletionBanner } from '@/components/profile-completion-banner';
+import { MentorshipBanner } from '@/components/mentorship-banner';
 import { NotificationPermissionBanner } from '@/components/notification-permission-banner';
 import { useMyAccount } from '@/hooks/use-my-account';
 import { useIsOffline } from '@/hooks/use-is-offline';
@@ -381,6 +382,10 @@ function HomeScreenContent() {
           to visitors (and a review-status card to pending users); renders
           nothing once verified. */}
       <ProfileCompletionBanner />
+
+      {/* Verified but mentorship not confirmed and not asked (spec 0030,
+          AC-11). Renders nothing otherwise. */}
+      <MentorshipBanner />
 
       {/* Dismissible invitation to turn on push notifications — shown only in
           the "never-asked" permission state, outside the dismiss cooldown. */}

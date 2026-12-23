@@ -22,6 +22,10 @@ import { resolvePhotoUrl, syncIdentityToUser } from "./lib/identity";
 import { syncVisitorFromAccount } from "./lib/visitorAccount";
 import { findLiveMemberships } from "./lib/departmentMembership";
 import { assertMentorshipChangeAllowed } from "./lib/profileLifecycle";
+import {
+  notifyMentorshipRequested,
+  planMentorshipChange,
+} from "./lib/mentorship";
 import { notificationCommon } from "./lib/reminders";
 import { displayName } from "./lib/roleNotices";
 import { scheduleReplacedMediaCleanupMany } from "./lib/mediaCleanup";
@@ -375,11 +379,30 @@ export const updateMyProfile = mutation({
       });
     }
 
-    assertMentorshipChangeAllowed(profile.mentorshipStatus, args.mentorshipStatus);
+    // Spec 0030 (AC-1 to AC-3). A verified member's "Completed" is a request
+    // Administration answers, not a status change; another choice while one
+    // waits withdraws it. Everything else is the old rule, unchanged.
+    const mentorship = planMentorshipChange(profile, args.mentorshipStatus);
+    if (mentorship === "check") {
+      assertMentorshipChangeAllowed(profile.mentorshipStatus, args.mentorshipStatus);
+    }
 
     const patch: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(args)) {
       if (value !== undefined) patch[key] = value;
+    }
+    const now = Date.now();
+    if (mentorship === "request" || mentorship === "already_requested") {
+      // The status stands until Administration confirms (F2-14).
+      delete patch.mentorshipStatus;
+    }
+    if (mentorship === "request") {
+      patch.mentorshipRequestedAt = now;
+      // The old note answered the old request.
+      if (profile.mentorshipReviewNote !== undefined) patch.mentorshipReviewNote = undefined;
+    }
+    if (mentorship === "withdraw") {
+      patch.mentorshipRequestedAt = undefined;
     }
     // `undefined` on a Convex patch unsets the field, which is exactly what
     // these names are asking for.
@@ -388,7 +411,7 @@ export const updateMyProfile = mutation({
     }
 
 
-    await ctx.db.patch(profile._id, { ...patch, updatedAt: Date.now() });
+    await ctx.db.patch(profile._id, { ...patch, updatedAt: now });
 
     // The photo and the certificate they just replaced are nothing's any more
     // (AC-18). Scheduled, because a mutation cannot reach the bucket, so the
@@ -435,7 +458,31 @@ export const updateMyProfile = mutation({
       metadata: { userId: user._id, fields: Object.keys(patch) },
     });
 
-    return { ok: true as const };
+    if (mentorship === "request" || mentorship === "withdraw") {
+      // Only the member's id: the trail says that they asked, nothing more
+      // (spec 0030, AC-5).
+      await logActivity(ctx, {
+        actorUserId: user._id,
+        action:
+          mentorship === "request"
+            ? "profile.mentorship_requested"
+            : "profile.mentorship_withdrawn",
+        targetType: "memberProfiles",
+        targetId: profile._id,
+        metadata: { userId: user._id },
+      });
+    }
+    if (mentorship === "request") {
+      // Re-read so N07 carries the name this same save may have just changed.
+      const member = (await ctx.db.get(user._id)) ?? user;
+      await notifyMentorshipRequested(ctx, profile, member);
+    }
+
+    return {
+      ok: true as const,
+      // True only when this save raised a new request (spec 0030, AC-1).
+      mentorshipRequested: mentorship === "request",
+    };
   },
 });
 

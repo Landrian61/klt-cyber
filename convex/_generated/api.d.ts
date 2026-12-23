@@ -79,6 +79,7 @@ import type * as lib_visitorAccount from "../lib/visitorAccount.js";
 import type * as lib_websiteApi from "../lib/websiteApi.js";
 import type * as library from "../library.js";
 import type * as memberProfiles from "../memberProfiles.js";
+import type * as mentorship from "../mentorship.js";
 import type * as notificationChannelsMigration from "../notificationChannelsMigration.js";
 import type * as notificationPreferences from "../notificationPreferences.js";
 import type * as notificationTargetingMigration from "../notificationTargetingMigration.js";
@@ -184,6 +185,7 @@ declare const fullApi: ApiFromModules<{
   "lib/websiteApi": typeof lib_websiteApi;
   library: typeof library;
   memberProfiles: typeof memberProfiles;
+  mentorship: typeof mentorship;
   notificationChannelsMigration: typeof notificationChannelsMigration;
   notificationPreferences: typeof notificationPreferences;
   notificationTargetingMigration: typeof notificationTargetingMigration;

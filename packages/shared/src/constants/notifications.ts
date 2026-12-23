@@ -201,6 +201,9 @@ export const PORTAL_WORK_TYPES = [
   // Spec 0028. N42's alert: a giving detail changed. The full, unmasked change
   // is read on the portal's /giving-changes page.
   'giving_change',
+  // Spec 0030. N07's notice: a member says they completed mentorship, and
+  // Administration confirms it on the portal's Mentorship page.
+  'mentorship_request',
 ] as const;
 
 export type PortalWorkType = (typeof PORTAL_WORK_TYPES)[number];
@@ -234,6 +237,10 @@ export const PORTAL_WORK_COPY: Record<PortalWorkType, { title: string; body: str
   hospitality_follow_up: {
     title: 'A visitor follow up is yours',
     body: 'A teammate gave you a visitor to follow up. Open Follow ups on the web portal to call, message and record how it went.',
+  },
+  mentorship_request: {
+    title: 'A mentorship completion is waiting',
+    body: 'A member says they have completed mentorship. Confirm it, or say it is not confirmed yet, on the Mentorship page of the web portal.',
   },
   giving_change: {
     title: 'Giving details changed',

@@ -89,6 +89,14 @@ crons.interval("radio listening sweep", { minutes: 1 }, internal.radio.sweepList
 // one count to Pastoral's HOD and delegates, and its watermark moves in the
 // same write, so a repeated run sends nothing twice.
 crons.cron("radio inbox digest", "20 * * * *", internal.radioInbox.sendInboxDigest);
+// The monthly mentorship reminder, N09 (spec 0030, AC-12). 07:00 UTC on the
+// 1st is 10:00 Kampala, after the morning's other notices. The run skips
+// anyone reminded in the last 20 days, so it is safe to run again by hand.
+crons.cron(
+  "mentorship reminders",
+  "0 7 1 * *",
+  internal.mentorship.sendMentorshipReminders
+);
 
 // The website's membership figures (spec 0026, AC-8). Every 15 minutes, so
 // `GET /api/v1/figures` reads one row however often the website calls it,

@@ -14,6 +14,8 @@ import * as Haptics from 'expo-haptics';
 import Animated, { FadeIn, FadeInUp, useReducedMotion } from 'react-native-reanimated';
 import {
   MARITAL_STATUSES,
+  MENTORSHIP_AWAITING_LABEL,
+  MENTORSHIP_COPY,
   MENTORSHIP_STATUS_LABEL,
   PROFILE_LIFECYCLE_COPY,
   PROFILE_LIFECYCLE_ERROR_MESSAGES,
@@ -77,7 +79,12 @@ function toEditable(profile: MyProfile): EditableProfile {
     spouseNameUnlinked: profile.spouseNameUnlinked,
     anniversaryDate: profile.anniversaryDate,
     nextOfKin: profile.nextOfKin,
-    mentorshipStatus: profile.mentorshipStatus,
+    // While a request waits the stored status stays as it was, but the member
+    // chose Completed, so the form shows Completed (spec 0030, AC-2). Choosing
+    // another status then differs from the snapshot, is sent, and withdraws
+    // the request.
+    mentorshipStatus:
+      profile.mentorshipRequestedAt !== undefined ? 'completed' : profile.mentorshipStatus,
     mentorshipProofUrl: profile.mentorshipProofUrl,
     occupation: profile.occupation,
     industry: profile.industry,
@@ -320,13 +327,15 @@ export default function EditProfileScreen() {
     setSaveError(null);
     try {
       const { spouseUserId, ...rest } = diff.changes;
-      await updateMyProfile({
+      const result = await updateMyProfile({
         ...rest,
         ...(spouseUserId ? { spouseUserId: spouseUserId as Id<'users'> } : {}),
         ...(diff.clearFields.length > 0 ? { clearFields: diff.clearFields } : {}),
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      setFlashMessage(SETTINGS_COPY.edit.saved);
+      setFlashMessage(
+        result.mentorshipRequested ? MENTORSHIP_COPY.requestSent : SETTINGS_COPY.edit.saved,
+      );
       setLeaving(true);
     } catch (error) {
       // Every edit stays in the form, and Save stays available to retry.
@@ -402,8 +411,12 @@ export default function EditProfileScreen() {
 
   if (!draft || !snapshot) return null;
 
-  const storedMentorship = snapshot.mentorshipStatus;
-  const mentorshipLocked = storedMentorship === 'completed';
+  // Locked only once Administration has confirmed (spec 0030, AC-13). A
+  // waiting request shows Completed but stays changeable, to withdraw it.
+  const mentorshipLocked = live?.mentorshipStatus === 'completed';
+  const mentorshipAwaiting = live?.mentorshipRequestedAt !== undefined;
+  const canRequestCompletion = live?.profileStatus === 'verified';
+  const mentorshipNote = mentorshipAwaiting ? undefined : live?.mentorshipReviewNote;
   const children: ChildRow[] = live.children.map((c) => ({
     _id: c._id,
     name: c.name,
@@ -694,9 +707,10 @@ export default function EditProfileScreen() {
                 <View style={styles.choiceRow}>
                   {MENTORSHIP_CHOICES.map((choice) => {
                     const selected = draft.mentorshipStatus === choice;
-                    // Administration confirms completion (AC-12); feature 29
-                    // turns this into a request later.
-                    const disabled = choice === 'completed';
+                    // A verified member's Completed asks Administration to
+                    // confirm it (spec 0030, AC-1). Before verification the
+                    // reviewer settles it with the profile (AC-3).
+                    const disabled = choice === 'completed' && !canRequestCompletion;
                     return (
                       <Pressable
                         key={choice}
@@ -728,9 +742,33 @@ export default function EditProfileScreen() {
                     );
                   })}
                 </View>
+                {mentorshipAwaiting && (
+                  <Text style={[styles.lockedTitle, { color: Colors.onSurface }]}>
+                    {MENTORSHIP_AWAITING_LABEL}
+                  </Text>
+                )}
                 <Text style={[styles.hint, { color: Colors.onSurfaceVariant }]}>
-                  {SETTINGS_COPY.mentorship.completedNeedsConfirmation}
+                  {mentorshipAwaiting
+                    ? MENTORSHIP_COPY.awaitingHint
+                    : SETTINGS_COPY.mentorship.completedNeedsConfirmation}
                 </Text>
+                {mentorshipNote ? (
+                  <View style={[styles.locked, { backgroundColor: Colors.surfaceLow }]}>
+                    <Ionicons
+                      name="chatbubble-ellipses-outline"
+                      size={18}
+                      color={Colors.onSurfaceVariant}
+                    />
+                    <View style={styles.lockedText}>
+                      <Text style={[styles.lockedTitle, { color: Colors.onSurface }]}>
+                        {MENTORSHIP_COPY.noteHeading}
+                      </Text>
+                      <Text style={[styles.hint, { color: Colors.onSurfaceVariant }]}>
+                        {mentorshipNote}
+                      </Text>
+                    </View>
+                  </View>
+                ) : null}
               </>
             )}
             <ImageUploadField

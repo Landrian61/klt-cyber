@@ -42,7 +42,7 @@ _This scope transcribes the already-agreed `spec/BUILD-PLAN.md` into the living 
 | 32 | Radio Insights with PDF and map | Week 5 | planned |
 | 33 | Library dashboard: collection, stock and free content | Week 5 | in-progress |
 | 23 | Clan portal and Super T | Week 6 | planned |
-| 29 | Mentorship confirmation and reminders | Week 6 | planned |
+| 29 | Mentorship confirmation and reminders | Week 6 | in-progress |
 | 30 | Google sign-in | Week 6 | in-progress |
 | 21 | Store readiness and launch content | Pilot | planned |
 
@@ -505,11 +505,20 @@ Track A. Give clan elders their own portal — members, messages, activities, an
 Spec: not yet captured
 SRS: F3-07, F3-11, F3-12, F3-13, F3-14, F3-15, F3-18, ST1-01, ST1-02, ST1-03, ST1-04, ST1-05, M8-02
 
-### 29. Mentorship confirmation and reminders · planned
+### 29. Mentorship confirmation and reminders · in-progress
 Track A. Make sure a mentorship-completion claim is confirmed by Administration before it counts, and nudge members who haven't finished.
 **Done when:** F2-14: a change to "Completed" waits for Administration to confirm; the previous status stands until then; the member is notified either way. A2-04: Administration confirms or rejects, with an optional note on rejection. F2-15/M2-09: a verified member who hasn't completed mentorship sees a gentle Home banner plus a monthly push, stopping once confirmed.
-- [ ] Design it (spec): `/architect mentorship confirmation and reminders`
-Spec: not yet captured
+- [x] Design it (spec): `/architect mentorship confirmation and reminders`
+Spec: [0030](../specs/_root/0030-mentorship-confirmation-reminders/index.md)
+- [x] Build it: `/develop mentorship confirmation and reminders`
+  - [x] Asking end to end: Completed on Edit profile becomes a waiting request with N07, withdraw, the waiting state and note on the phone, satisfies AC-1 to AC-5
+  - [x] Confirming: the Administration Mentorship page, confirm and not confirmed with N08 and the stale check, satisfies AC-6 to AC-10
+  - [x] Reminding: the Home card and the monthly N09, satisfies AC-11 to AC-13
+  - [x] Tests, satisfies AC-14 to AC-16
+- [ ] Verify it: `/check verify mentorship confirmation and reminders`
+- [ ] Test it: `/test mentorship confirmation and reminders`
+- [ ] Review it (fresh model): `/check review mentorship confirmation and reminders`
+- [ ] Document it: `/document mentorship confirmation and reminders`
 SRS: F2-14, F2-15, A2-04, M2-09, F4-21
 
 ### 30. Google sign-in · in-progress

@@ -73,6 +73,9 @@ export function resolveDeepLinkHref(
     // Spec 0028's N42, a giving detail changed: the full change is read on
     // the portal's /giving-changes page.
     case 'giving_change':
+    // Spec 0030's N07: a mentorship completion waits on the portal's
+    // Mentorship page.
+    case 'mentorship_request':
       // Work done on the web portal. The screen explains what is waiting and
       // links there; the id is not needed to say that.
       return `/portal-work?type=${deepLink.type}` as Href;
