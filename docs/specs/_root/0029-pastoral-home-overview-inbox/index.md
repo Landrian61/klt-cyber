@@ -29,7 +29,7 @@ Pastoral gets its own working pages on the shared department shell. Its HOD and 
 - **AC-6**: `/system-admin/content` no longer edits themes. It redirects (308) to the Pastoral Home content page, and its sidebar entry is removed. (PS1-01, SRS F3-03)
 - **AC-7**: The Home content page has a Welcome section: the Team Leader's display name (1 to 80 characters), the welcome message (1 to 1500 characters) and a photo (JPEG, PNG or WebP, at most 5 MB, uploaded through the existing R2 gateway). Saving stores the R2 key, never a signed URL. Replacing the photo schedules the old object for deletion. (PS1-02)
 - **AC-8**: The Home content page has a Vision section: the vision statement (1 to 600 characters) and the core values as an ordered list of 1 to 12 entries, each a title (1 to 60) and an optional line (up to 200). Values can be added, edited, reordered and removed. (PS1-03)
-- **AC-9**: Home content is one record. Each save sends the version it was opened at; a save against a newer version is refused with "This changed since you opened it. Review the latest and try again." and the form shows the latest. Every save is logged with who saved it and which sections changed. (PS1-02, PS1-03)
+- **AC-9**: Home content is one record. Each save sends the version it was opened at; a save against a newer version is refused with "This changed since you opened it. Review the latest and try again." and the form offers to load the latest, so nothing typed is thrown away without asking. Every save is logged with who saved it and which sections changed. (PS1-02, PS1-03)
 - **AC-10**: Every field is validated by one shared Zod schema in `packages/shared`, used by the portal form and by the Convex mutation, so the two can't disagree on a limit. (AGENTS.md contract layer)
 
 *Home on the phone*
@@ -42,13 +42,13 @@ Pastoral gets its own working pages on the shared department shell. Its HOD and 
 - **AC-15**: The N34 bell item opens Pastoral's Radio inbox (`/areas-of-service/pastoral/radio-inbox`) instead of Media's page, which its recipients can't open. (N34, F4-10)
 
 *Church overview*
-- **AC-16**: The Church overview page lists every department, in order: name, HOD (or "No HOD"), delegate count, verified roster count. Paused departments come last, marked. Then every clan: name, elder (or "No elder"), verified member count. Leaders with no seat are flagged, as on Administration's pages. (PS3-01)
-- **AC-17**: Opening a department shows its active roster read-only with each member's name, photo, position, phone and email. Opening a clan shows its verified and pending members read-only with the same contact details. Neither view shows any action button. (PS3-02)
+- **AC-16**: The Church overview page lists every department, in order: name, HOD (or "No HOD"), delegate count, verified roster count. Paused departments come last, marked. Then every clan: name, elder (or "No elder"), verified member count. The rows come from the same reads Administration's page uses, so the two pages always agree. (PS3-01)
+- **AC-17**: Opening a department shows its active roster read-only with each member's name, photo, position, phone and email. Opening a clan shows its verified and pending members read-only with the same contact details. Neither view shows any action button. Both come from two new narrow reads, `pastoral.getDepartmentRoster` and `pastoral.getClanMembers`, which return only those fields, rather than from Administration's full profile read, so next of kin, address and the rest of a profile never reach Pastoral. (PS3-02)
 - **AC-18**: The Church overview page shows the membership totals (verified, pending, sent back) and the twelve month growth chart Administration already shows, read-only, from `memberProfiles.listProfilesForAnalytics`, whose gate widens to Pastoral authority. No individual is listed in this section. (PS3-03)
 - **AC-19**: Radio Insights and its PDF (PS3-04) are feature 32's. This spec adds nothing for them beyond reserving the sidebar entry, which stays hidden until feature 32 ships its page. (PS3-04)
 
 *Dashboard*
-- **AC-20**: Pastoral's Dashboard replaces the shared department dashboard for `managePastoral` holders with five cards: new prayer requests and testimonies (the last seven days, not hidden, split by type, with a link to the inbox), current themes (annual and monthly, with the AC-5 warning), departments and clans without leaders (counted, with names, not counting paused departments), membership totals, and last week's listening (unique listeners and hours across broadcasts that started in the last seven days). Each card shows an empty state rather than zeros when it has nothing to say. The HOD keeps the shared roster and claims section below the cards, as the Library dashboard does. (SRS 4.12.3)
+- **AC-20**: Pastoral's Dashboard shows `managePastoral` holders five cards above the shared department dashboard, in the same slot Giving's cards use: new prayer requests and testimonies (the last seven days, not hidden, split by type, with a link to the inbox), current themes (annual and monthly, with the AC-5 warning), departments and clans without leaders (counted, with names, not counting paused departments), membership totals, and last week's listening (unique listeners and hours across broadcasts that started in the last seven days). Each card shows an empty state rather than zeros when it has nothing to say. The HOD keeps the shared roster and claims section below the cards, as the Library dashboard does. (SRS 4.12.3)
 
 *Notices*
 - **AC-21**: The Pastoral HOD sends notices to one, several or all HODs, Administration included, from the shared Messages page; a Pastoral delegate can't. This is the shared shell's existing `sendHodNotice` and needs no new code; it is checked here so the story is accounted for. (PS4-01, F4-20)
@@ -106,7 +106,8 @@ At most one `homeContent` row exists; the mutation enforces it. No index is need
 | `markPrayedFor` | `convex/radioInbox.ts` | `manageRadio` or Pastoral authority | refuses a hidden item |
 | `markReadOnAir`, `hideItem`, `unhideItem` | `convex/radioInbox.ts` | read on air: `manageRadio` or Pastoral; hide and unhide: Pastoral | |
 | `getPastoralDashboard` | `convex/pastoral.ts` | Pastoral authority | the five AC-20 cards |
-| `departments.listForAdministration`, `clans.listForAdministration`, `departmentMemberships.listDepartmentMembersWithProfiles`, a clan member read, `memberProfiles.listProfilesForAnalytics` | existing files | Administration OR Pastoral authority | reads only |
+| `getDepartmentRoster`, `getClanMembers` | `convex/pastoral.ts` | Administration OR Pastoral authority | name, photo, position, phone, email only (AC-17) |
+| `departments.listForAdministration`, `clans.listForAdministration`, `memberProfiles.listProfilesForAnalytics` | existing files | Administration OR Pastoral authority (`getChurchOverviewReaderOrNull`) | reads only; writes unchanged |
 
 "Pastoral authority" means: a System Admin, or an active Pastoral `hod` or `department_admin`. It is `requirePastoralAuthority` (throws) and `getPastoralAuthorityOrNull` in `convex/lib/authz.ts`, beside the existing `isPastoralLeader`.
 
@@ -153,8 +154,8 @@ Tracer Bullet slices.
 2. **Themes move.** Theme functions to Pastoral authority, the Themes section with the next month warning, the `/system-admin/content` redirect and sidebar removal. Satisfies **AC-4**, **AC-5**, **AC-6**
 3. **Radio inbox.** The three new fields, the widened marks, hide and unhide, the Pastoral inbox page on the shared `RadioInboxPage` component, the N34 bell route. Satisfies **AC-12** to **AC-15**
 4. **Church overview.** The read gate helper, the widened reads, the overview page with departments, clans, roster and clan views and the membership section. Satisfies **AC-3**, **AC-16** to **AC-18**
-5. **Dashboard.** `getPastoralDashboard` and the bespoke dashboard swapped in on `managePastoral`. Satisfies **AC-20**
-6. **Tests.** `convex/pastoral.test.ts` and rows in `convex/permissions.test.ts`. Satisfies **AC-21** to **AC-23**
+5. **Dashboard.** `getPastoralDashboard` and its cards shown above the shared dashboard on `managePastoral`. Satisfies **AC-20**
+6. **Tests.** `convex/pastoral.test.ts`, with the inbox's part in `convex/radioInbox.test.ts`. Satisfies **AC-21** to **AC-23**
 
 ## Consequences
 
