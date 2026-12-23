@@ -494,6 +494,7 @@ export type BellTarget =
   | { type: "profile_review"; id: string }
   | { type: "department"; departmentName: string; page?: BellDepartmentPage }
   | { type: "radio_inbox" }
+  | { type: "mentorship" }
   | { type: "costs" }
   | { type: "system_admin" }
   | { type: "giving_change"; id: string }
@@ -554,6 +555,10 @@ async function resolveBellTarget(
       };
     case "radio_inbox":
       return { type: "radio_inbox" };
+    case "mentorship_request":
+      // N07 (spec 0030, AC-4): the waiting list, not one request, since the
+      // page re-reads what still waits.
+      return { type: "mentorship" };
     case "costService":
       return { type: "costs" };
     case "giving_change":
