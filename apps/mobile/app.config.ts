@@ -50,6 +50,16 @@ const scheme = IS_DEV
 const CALENDAR_PERMISSION_COPY =
   "KLT Cyber adds a church event or group activity to your calendar only when you tap Add to calendar, so your phone can remind you.";
 
+// Store review (spec 0034, AC-20): Apple refuses vague permission text, and an
+// app must not declare a permission it never uses. The photo picker needs the
+// photo library and camera text, written for what the app actually does; the
+// picker's default microphone permission (and Android's RECORD_AUDIO) is
+// removed because the app never records. `false` deletes a key outright.
+const PHOTOS_PERMISSION_COPY =
+  "KLT Cyber opens your photos only when you choose a picture to upload, such as your profile photo.";
+const CAMERA_PERMISSION_COPY =
+  "KLT Cyber uses the camera only when you choose to take a picture to upload, such as your profile photo.";
+
 const android = {
   package: `com.kltcyber.church${idSuffix}`,
   googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? "./google-services.json",
@@ -124,9 +134,23 @@ export default (): ExpoConfig => {
         },
       ],
       "@react-native-community/datetimepicker",
-      "expo-secure-store",
+      // Face ID is never used: nothing is stored with requireAuthentication,
+      // so no Face ID prompt text is declared (spec 0034, AC-20).
+      ["expo-secure-store", { faceIDPermission: false }],
       "expo-notifications",
-      ["expo-calendar", { calendarPermission: CALENDAR_PERMISSION_COPY }],
+      // Reminders are never touched, only calendar events (spec 0034, AC-20).
+      [
+        "expo-calendar",
+        { calendarPermission: CALENDAR_PERMISSION_COPY, remindersPermission: false },
+      ],
+      [
+        "expo-image-picker",
+        {
+          photosPermission: PHOTOS_PERMISSION_COPY,
+          cameraPermission: CAMERA_PERMISSION_COPY,
+          microphonePermission: false,
+        },
+      ],
       // The Library's in-app audio player (spec 0015, AC-20). A NATIVE
       // module, so it does not reach a device over the air: adding it here
       // means every tester needs a fresh build from the manual "Build
@@ -136,8 +160,10 @@ export default (): ExpoConfig => {
       //
       // No microphone permission is configured deliberately: this app only
       // ever plays audio, it never records, and asking for a permission
-      // nothing uses is how an app gets refused on review.
-      "expo-audio",
+      // nothing uses is how an app gets refused on review. expo-audio still
+      // adds the microphone by default, so both are switched off here (spec
+      // 0034, AC-20).
+      ["expo-audio", { microphonePermission: false, recordAudioAndroid: false }],
       [
         "@sentry/react-native/expo",
         {
