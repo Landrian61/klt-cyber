@@ -31,7 +31,7 @@ Until the church's Africa's Talking account and its settings exist, the whole fe
 - **AC-5**: The send dialog offers the stored templates and a free text box. The text may use `{firstName}`, `{visitDate}`, `{nextService}` and `{appLink}`. As the operator types, a counter shows characters and SMS parts for the longest filled message. Before anything is sent, a confirm step shows the number of messages, the total SMS parts, the estimated cost (parts times the price per part from Settings, or "Set a price per part in Settings to see the cost" when none is set) and the credit left when known. A send whose estimate is above the credit left shows a warning but is not blocked, because the credit figure can be an hour old.
 - **AC-6**: The send is all or nothing: every chosen visitor must still be able to receive an SMS (AC-3), the text must not be empty, and every filled message must fit in `SMS_MAX_PARTS` (6) parts, or nothing is written and the operator is told why. When the account is not set up (AC-16), the send is refused with "SMS is not set up yet".
 - **AC-7**: A send writes one `smsMessages` row per visitor with the filled text, its part count and status **Waiting**, and one `visitorContacts` row per visitor with channel `sms` and the text as its note, then schedules the delivery. Church SMS therefore shows in the visitor's contact history (spec 0024, AC-14), counts as a personal contact on the Dashboard (spec 0025, AC-8) and counts as SMS in Reports (H6-01). It has no outcome, so it is left out of the reach rate, which only counts contacts that have one. Follow up attempt counts are left alone. Logged.
-- **AC-8**: Placeholders are filled per visitor on the server: `{firstName}` from the visitor, `{visitDate}` as their last visit day ("Sunday 21 December"), `{nextService}` as the next service day from Settings (today counts when it is the service day and the service time, if set, has not passed), with the time when one is set ("Sunday 28 December at 9:00 AM"), and `{appLink}` from the Convex setting `APP_DOWNLOAD_URL`. A text that uses `{appLink}` while that setting is missing is refused with "The app link is not set up yet". A placeholder with no value becomes empty, so a visitor never receives a raw brace.
+- **AC-8**: Placeholders are filled per visitor on the server: `{firstName}` from the visitor, `{visitDate}` as their last visit day ("21 December"), `{nextService}` as the next service day from Settings (today counts when it is the service day and the service time, if set, has not passed), with the time when one is set ("Sunday 28 December at 9:00 AM"), and `{appLink}` from the Convex setting `APP_DOWNLOAD_URL`. A text that uses `{appLink}` while that setting is missing is refused with "The app link is not set up yet". A placeholder with no value becomes empty, so a visitor never receives a raw brace.
 
 *Delivery and history (H3-03)*
 - **AC-9**: The delivery job sends each message on its own to Africa's Talking (`POST /version1/messaging`, form fields `username`, `to`, `message`, and `from` when `AT_SENDER_ID` is set). A recipient answer with status code 100, 101 or 102 marks the message **Sent** with Africa's Talking's message id and cost; any other answer, or a failed request, marks it **Not delivered** with the reason. One failure never stops the rest. After the batch, the credit is checked again.
@@ -78,7 +78,8 @@ Until the church's Africa's Talking account and its settings exist, the whole fe
 **Security model**:
 - Every function checks `manageHospitality` on the server; template and settings writes also check `isHospitalityLead`.
 - The delivery report URL carries a token only Africa's Talking knows. Africa's Talking does not sign its reports, so the token is the guard, and a report can only change the status of a message the church sent.
-- The API key lives only in Convex settings and is only read inside actions.
+- The API key lives only in Convex settings, and only actions send it anywhere. Queries and mutations only check that it is set.
+- A message that would no longer fit in the part limit when the evening job fills it (an edited thank you with a long name) is kept as **Not sent** with the reason that it is longer than the part limit once filled in, rather than sent cut short.
 
 **Configuration required** (for the System Admin, after Andrew's go ahead; none of it is done by this change):
 1. Create the Africa's Talking account and get the "KLT" sender ID approved (SRS 9, spec 0001).
@@ -110,14 +111,15 @@ See [rationale.md](rationale.md).
 
 ## Feature design
 
-**Data model sketch**: four new tables, one additive field change in behaviour, nothing to migrate.
+**Data model sketch**: four new tables and one new optional field, nothing to migrate.
 
 | Table | Fields | Indexes | Notes |
 |---|---|---|---|
-| `smsMessages` | `visitorId`, `kind: "manual" \| "thank_you"`, `body`, `parts`, `unicode`, `status: "queued" \| "sent" \| "delivered" \| "failed" \| "not_sent"`, `providerStatus?`, `failureReason?`, `providerMessageId?`, `costText?`, `sentBy?`, `createdAt`, `sentAt?`, `updatedAt` | `by_createdAt`, `by_status_createdAt`, `by_visitorId_createdAt`, `by_providerMessageId` | no phone |
+| `smsMessages` | `visitorId`, `kind: "manual" \| "thank_you"`, `body`, `parts`, `unicode`, `status: "queued" \| "sent" \| "delivered" \| "failed" \| "not_sent"`, `providerStatus?`, `failureReason?`, `providerMessageId?`, `costText?`, `sentBy?`, `createdAt`, `sentAt?`, `updatedAt` | `by_createdAt`, `by_status_createdAt`, `by_visitorId_createdAt`, `by_visitorId_kind`, `by_providerMessageId` | no phone; `by_visitorId_kind` finds an earlier thank you (AC-17) |
 | `smsTemplates` | `systemKey?`, `label`, `body`, `updatedBy`, `updatedAt` | `by_systemKey` | a built in wording's row exists only once edited |
 | `smsSettings` | `thankYouOn`, `pricePerPartUgx?`, `lowCreditUgx`, `serviceDay`, `serviceTime?`, `updatedBy`, `updatedAt` | | one row; defaults when absent |
-| `smsAccount` | `balanceUgx?`, `balanceText?`, `checkedAt?`, `error?`, `lowWarnedAt?` | | one row |
+| `smsAccount` | `balanceUgx?`, `balanceText?`, `checkedAt`, `error?`, `lowWarnedAt?` | | one row |
+| `visitorContacts` (existing) | adds `smsMessageId?` | | marks a contact the church sent, so the record can label it Church SMS |
 
 **API surface** (`convex/hospitalitySms.ts`):
 
