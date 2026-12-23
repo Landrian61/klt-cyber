@@ -241,6 +241,16 @@ export async function anonymiseVisitor(
       await ctx.db.patch(contact._id, { note: undefined });
     }
   }
+
+  // Spec 0033, AC-19: a church SMS's text is about the person too. The row
+  // stays (it never held a phone), so History's counts and costs stay true.
+  const messages = await ctx.db
+    .query("smsMessages")
+    .withIndex("by_visitorId_createdAt", (q) => q.eq("visitorId", visitorId))
+    .collect();
+  for (const message of messages) {
+    if (message.body !== "") await ctx.db.patch(message._id, { body: "" });
+  }
 }
 
 /**

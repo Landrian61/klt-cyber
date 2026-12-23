@@ -2,10 +2,7 @@
 
 import { useState } from "react";
 import { MessageCircle, MessageSquareText, Smartphone } from "lucide-react";
-import {
-  fillHospitalityTemplate,
-  hospitalityContactLinks,
-} from "@klt-cyber/shared";
+import { hospitalityContactLinks } from "@klt-cyber/shared";
 
 import type { Id } from "@/lib/api";
 import {
@@ -17,6 +14,7 @@ import {
 } from "@/components/shadcn/dialog";
 import { Button } from "@/components/ui/Button";
 import { LogContactDialog } from "./FollowUpActions";
+import { useSmsWordings } from "./sms/useSmsWordings";
 
 /**
  * The app download link the `app_invite` template sends (spec 0024 value
@@ -45,10 +43,10 @@ export function SendAppLinkButton({
   const [open, setOpen] = useState(false);
   const [logging, setLogging] = useState<"whatsapp" | "sms" | null>(null);
 
-  const message = fillHospitalityTemplate("app_invite", {
-    firstName,
-    appLink: APP_LINK,
-  });
+  // The invite as the HOD last worded it (spec 0033, AC-13).
+  const wordings = useSmsWordings();
+  const invite = wordings.templates.find((row) => row.systemKey === "app_invite")!;
+  const message = wordings.fill(invite.body, { firstName, appLink: APP_LINK });
   const links = hospitalityContactLinks(phone, message);
   const linkClass =
     "inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-md border border-border px-4 font-body text-sm font-semibold text-primary transition-colors hover:bg-primary-light";
