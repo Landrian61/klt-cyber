@@ -123,7 +123,7 @@ No new fields on existing tables. `groupMessages` and `groupActivities` already 
 
 The hub's clan tiles come from `clanPortal.listMyClans`. The access helpers live in `convex/lib/clanAccess.ts`. The church-time and day-before-reminder helpers that department and clan activities share moved to `convex/lib/activitySchedule.ts`.
 
-Notifications open as follows: N30 and N31 carry the deep link `super_t_gate` (the member's Home, where the gate card is), and N29 carries `super_t_elder` (the elder's Super T page in the portal).
+Notifications open as follows: N30 and N31 carry the deep link `super_t_gate` (the member's Home, where the gate card is), and N29 and N32 carry `super_t_elder` (the elder's Super T page in the portal).
 
 **Value sourcing**:
 
