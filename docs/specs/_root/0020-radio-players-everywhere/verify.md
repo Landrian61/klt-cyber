@@ -20,7 +20,7 @@ _Steps derived from spec 0020's acceptance criteria. `/check verify` runs these;
 
 ## UI / manual: the app
 - [ ] Play the live stream from the Radio tab, then go to Home, Giving and Updates → a mini player sits just above the bottom navigation with LIVE, the program and host, play and close; it is absent on the Radio tab itself → AC-5
-- [ ] Open the More panel → the mini player steps aside; close it → it returns → AC-5
+- [ ] Open the top-bar menu → the menu covers the mini player; close it → the mini player is still there (the More panel, which the mini player stepped aside for, was removed by spec 0035) → AC-5
 - [ ] Open a drill down screen (an event, Followed radio programs, My Profile) → the mini player floats at the bottom; on profile completion, delete account and the give checkout it is absent → AC-5
 - [ ] Open the keyboard on any screen → the mini player hides until the keyboard closes → AC-5
 - [ ] Tap the mini player's body → the Radio tab opens; tap close → playback stops and the bar leaves → AC-5
