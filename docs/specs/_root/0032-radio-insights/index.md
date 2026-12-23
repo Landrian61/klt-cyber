@@ -96,6 +96,8 @@ Tracer Bullet slices.
 5. **Map.** Once decision 1 is made. Satisfies **AC-14**
 6. **Tests.** `packages/shared/src/constants/__tests__/radioInsights.test.ts` and `convex/radioInsights.test.ts`. Satisfies **AC-18**
 
+**Where the page lives**: `apps/admin/components/radio/insights/` holds `RadioInsightsPage`, the shared `RadioInsightsReportView` (used by the page and the print view, so the PDF says exactly what the screen says), `RadioInsightsPrintPage`, the chart body loaded on demand and the `useRadioInsightsReport` hook, which drops an answer for filters that have since changed. Media mounts it at `media/insights` (and `media/insights/print`), Pastoral at `[slug]/radio-insights` (and its `print`).
+
 ## Decision
 
 **Chosen option**: Option 1: build the report on demand in a Convex action that reads the raw listening and keeps only totals, with one shared, pure counting function.
