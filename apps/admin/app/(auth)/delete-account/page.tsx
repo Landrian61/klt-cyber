@@ -4,6 +4,7 @@ import {
   ACCOUNT_DELETION_FINAL_WARNING,
   ACCOUNT_DELETION_KEPT,
   ACCOUNT_DELETION_REMOVED,
+  PRIVACY_POLICY_PATH,
 } from "@klt-cyber/shared";
 import { Card } from "@/components/shadcn/card";
 import { Stagger } from "@/components/motion/Stagger";
@@ -108,6 +109,17 @@ export default function DeleteAccountPage() {
             className="font-body font-semibold text-primary underline-offset-4 hover:underline"
           >
             Back to sign in
+          </Link>
+        </p>
+
+        {/* Spec 0034, AC-10: the policy this page is named in. */}
+        <p className="mt-3 text-center font-body text-xs text-on-surface-variant">
+          Read our{" "}
+          <Link
+            href={PRIVACY_POLICY_PATH}
+            className="font-body font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            privacy policy
           </Link>
         </p>
       </Stagger>
