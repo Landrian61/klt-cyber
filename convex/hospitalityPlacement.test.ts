@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConvexError } from "convex/values";
 import { HOSPITALITY_DEPARTMENT_NAME, REMOVED_VISITOR_LABEL } from "@klt-cyber/shared";
 import { testConvex } from "./test.setup";
@@ -29,9 +29,21 @@ import { anonymiseVisitorsForDeletedUser } from "./lib/visitorAccount";
  * resolved operator, because the harness cannot stand up Better Auth.
  */
 
-const now = Date.now();
 const TODAY = "2026-11-13";
 const EARLIER = "2026-11-08";
+// Pin the clock to TODAY (midday in Kampala). Rows stamp Date.now() (for
+// example a follow up's openedAt), and Reports filter on those stamps, so a
+// real clock pushes them outside the fixed TODAY range once that day passes.
+const T0 = Date.UTC(2026, 10, 13, 9, 0, 0);
+const now = T0;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(T0);
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 const page = { numItems: 50, cursor: null };
 
 type T = ReturnType<typeof testConvex>;
