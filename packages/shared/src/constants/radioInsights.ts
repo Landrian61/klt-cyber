@@ -548,6 +548,29 @@ export function radioInsightsHours(seconds: number): string {
   return hours >= 100 ? Math.round(hours).toLocaleString('en-US') : hours.toFixed(1);
 }
 
+/**
+ * Each city's share of all city listening in the range, as a whole percent
+ * label ("38%"), or "<1%" for a city that listened but rounds to nothing.
+ * The city list is the whole "Where people listen" section (spec 0032,
+ * AC-13, AC-14: no map), so the share stands in for a map's sense of scale.
+ * Shares are of every city in the range, including ones past the list's limit.
+ */
+export function radioInsightsCityShares(
+  cities: readonly { city: string; seconds: number }[],
+): Map<string, string> {
+  const total = cities.reduce((sum, c) => sum + Math.max(0, c.seconds), 0);
+  const shares = new Map<string, string>();
+  for (const c of cities) {
+    if (total === 0 || c.seconds <= 0) {
+      shares.set(c.city, '0%');
+      continue;
+    }
+    const percent = (c.seconds / total) * 100;
+    shares.set(c.city, percent < 1 ? '<1%' : `${Math.round(percent)}%`);
+  }
+  return shares;
+}
+
 /** Minutes and hours for an average: "45 min" or "1 h 20 min". */
 export function radioInsightsDuration(seconds: number): string {
   const minutes = Math.round(seconds / 60);
