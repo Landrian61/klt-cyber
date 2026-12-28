@@ -11,6 +11,7 @@ import {
   radioInsightsFiltersFromParams,
   radioInsightsFiltersToParams,
   radioInsightsHours,
+  radioInsightsCityShares,
   radioInsightsProgramKey,
   radioInsightsRangeError,
   spreadStretch,
@@ -246,5 +247,31 @@ describe('buildRadioInsights', () => {
       { city: 'Kampala', seconds: 100 },
     ]);
     expect(JSON.stringify(report)).not.toContain('secret-user');
+  });
+});
+
+describe('radioInsightsCityShares (spec 0032, AC-13)', () => {
+  it('gives each city its whole percent of all city hours', () => {
+    const shares = radioInsightsCityShares([
+      { city: 'Kampala', seconds: 7200 },
+      { city: 'Wakiso', seconds: 3600 },
+      { city: 'London', seconds: 1200 },
+    ]);
+    expect(shares.get('Kampala')).toBe('60%');
+    expect(shares.get('Wakiso')).toBe('30%');
+    expect(shares.get('London')).toBe('10%');
+  });
+
+  it('shows a tiny city as under one percent, not zero', () => {
+    const shares = radioInsightsCityShares([
+      { city: 'Kampala', seconds: 100_000 },
+      { city: 'Oslo', seconds: 60 },
+    ]);
+    expect(shares.get('Oslo')).toBe('<1%');
+  });
+
+  it('copes with no listening at all', () => {
+    expect(radioInsightsCityShares([{ city: 'Gulu', seconds: 0 }]).get('Gulu')).toBe('0%');
+    expect(radioInsightsCityShares([]).size).toBe(0);
   });
 });

@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import {
   RADIO_INSIGHTS_HIDDEN_LABEL,
   radioInsightsDuration,
+  radioInsightsCityShares,
   radioInsightsHours,
   type RadioInsightsChange,
   type RadioInsightsReport,
@@ -209,6 +210,7 @@ export function RadioInsightsReportView({
   }));
   const cities = report.cities.slice(0, CITY_LIMIT);
   const moreCities = report.cities.length - cities.length;
+  const cityShares = radioInsightsCityShares(report.cities);
 
   return (
     <div className="space-y-6">
@@ -354,6 +356,7 @@ export function RadioInsightsReportView({
                 <tr className="text-left text-xs text-on-surface-variant">
                   <th scope="col" className="py-1 font-medium">City</th>
                   <th scope="col" className="py-1 pl-3 text-right font-medium">Hours</th>
+                  <th scope="col" className="py-1 pl-3 text-right font-medium">Share</th>
                 </tr>
               </thead>
               <tbody>
@@ -361,6 +364,7 @@ export function RadioInsightsReportView({
                   <tr key={c.city} className="even:bg-surface-low">
                     <td className="py-1 text-on-surface">{c.city}</td>
                     <NumberCell>{radioInsightsHours(c.seconds)}</NumberCell>
+                    <NumberCell>{cityShares.get(c.city)}</NumberCell>
                   </tr>
                 ))}
               </tbody>
