@@ -44,7 +44,7 @@ Media, Pastoral's leaders and the System Admin get one page that shows what the 
 
 *Where*
 - **AC-13**: Listening hours by city for the range, from the city totals spec 0019 keeps, ranked. These totals hold no person and no program, so only the date range applies to them, and the section says so. (RI1-07)
-- **AC-14**: The world map of those city totals. *Waiting on a decision* (see rationale, decision 1): today only city names are kept, so there is nothing yet to place on a map. Until it is decided, AC-13's ranked list is the whole section.
+- **AC-14**: No map (Andrew's decision, 28 December 2026; rationale, decision 1). AC-13's ranked list is the whole section, and each row also shows its share of all city listening in the range, from `radioInsightsCityShares` in `packages/shared`. The share counts every city in the range, including any past the list's 20 row limit.
 
 *PDF*
 - **AC-15**: Download PDF opens the print view with the same filters. It shows the church name, "Radio Insights", the date range, every filter in words, the time it was made and every section, charts included, in the portal's look, then opens the browser's print dialog, which saves it as a PDF. (RI1-08)
@@ -93,7 +93,7 @@ Tracer Bullet slices.
 2. **Backend.** `convex/radioInsights.ts`: the live query, the report action and its internal reads, the Super T and city sections, the new index. Satisfies **AC-1**, **AC-5**, **AC-12**, **AC-13**, **AC-16**
 3. **The page.** The shared `RadioInsightsPage` with its filters, cards and charts, mounted in Media and in Pastoral, with the sidebar entries. Satisfies **AC-2**, **AC-3**, **AC-5** to **AC-13**
 4. **PDF.** The print view on both routes. Satisfies **AC-15**
-5. **Map.** Once decision 1 is made. Satisfies **AC-14**
+5. [x] **City shares instead of a map.** Decision 1 was made: no map. The city list gains a Share column. Satisfies **AC-14**
 6. **Tests.** `packages/shared/src/constants/__tests__/radioInsights.test.ts` and `convex/radioInsights.test.ts`. Satisfies **AC-18**
 
 **Where the page lives**: `apps/admin/components/radio/insights/` holds `RadioInsightsPage`, the shared `RadioInsightsReportView` (used by the page and the print view, so the PDF says exactly what the screen says), `RadioInsightsPrintPage`, the chart body loaded on demand and the `useRadioInsightsReport` hook, which drops an answer for filters that have since changed. Media mounts it at `media/insights` (and `media/insights/print`), Pastoral at `[slug]/radio-insights` (and its `print`).
@@ -142,5 +142,5 @@ See [rationale.md](rationale.md).
 
 ## Follow-up
 
-- [ ] Product: decide how the map gets its places (rationale, decision 1).
+- [x] Product: decide how the map gets its places (rationale, decision 1): no map, city list only (Andrew, 28 December 2026).
 - [ ] Product: confirm the other assumed decisions in the rationale.

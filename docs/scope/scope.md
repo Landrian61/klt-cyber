@@ -39,7 +39,7 @@ _This scope transcribes the already-agreed `spec/BUILD-PLAN.md` into the living 
 | 16 | Give and Finance giving settings | Week 5 | in-progress |
 | 19 | Pastoral: Home content, church overview, Radio inbox | Week 5 | in-progress |
 | 27 | Hospitality SMS (Africa's Talking) | Week 5 | planned |
-| 32 | Radio Insights with PDF and map | Week 5 | in-progress |
+| 32 | Radio Insights with PDF and city list | Week 5 | in-progress |
 | 33 | Library dashboard: collection, stock and free content | Week 5 | in-progress |
 | 23 | Clan portal and Super T | Week 6 | in-progress |
 | 29 | Mentorship confirmation and reminders | Week 6 | in-progress |
@@ -486,17 +486,17 @@ Track B. Give Hospitality a real SMS channel for follow-ups and thank-yous, with
 Spec: not yet captured
 SRS: H3-01, H3-02, H3-03, H3-04, H3-05
 
-### 32. Radio Insights with PDF and map · in-progress
+### 32. Radio Insights with PDF and city list · in-progress
 Track B. Give Media, Pastoral and the System Admin the analytics view over everything Radio and Super T produce — filtered, exportable, and never showing a named individual.
-**Done when:** RI1-01/RI1-03: listeners live right now, total listening hours/unique listeners/average time, programs ranked. RI1-06: Super T observation by clan. RI1-07: a world map of listening totals by city only, from connection-derived location, never an individual's location. RI1-08: a PDF export in the system's theme, filters and dates printed. RI1-09: totals and breakdowns only, never named individuals (NF-02).
+**Done when:** RI1-01/RI1-03: listeners live right now, total listening hours/unique listeners/average time, programs ranked. RI1-06: Super T observation by clan. RI1-07: listening totals by city, ranked with each city's share (no map, decided 28 December 2026), from connection-derived location, never an individual's location. RI1-08: a PDF export in the system's theme, filters and dates printed. RI1-09: totals and breakdowns only, never named individuals (NF-02).
 - [x] Design it (spec): `/architect Radio Insights`
 Spec: [0032](../specs/_root/0032-radio-insights/index.md)
-- [ ] Build it: `/develop Radio Insights`
+- [x] Build it: `/develop Radio Insights`
   - [x] Shared counting
   - [x] Backend
   - [x] The page
   - [x] PDF
-  - [ ] Map (waits on the map decision)
+  - [x] City list only, no map (Andrew's decision, 28 December 2026): the city list gains a Share column, and SRS RI1-07 now says a ranked list
   - [x] Tests
 - [ ] Verify it: `/check verify Radio Insights`
 - [ ] Test it: `/test Radio Insights`
