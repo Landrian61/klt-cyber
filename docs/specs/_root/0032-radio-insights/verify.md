@@ -20,6 +20,7 @@ You'll want: a Media roster member, the Media HOD, Pastoral's HOD, the System Ad
 - [ ] Programs are ranked by hours; the one-off shows by its own name with "One-off" → AC-7
 - [ ] Clan, gender, age group and department breakdowns show; a row with one or two listeners reads "Fewer than 3 listeners" → AC-8, AC-9
 - [ ] Pick one program → every listening section changes; the city section does not, and says why → AC-4, AC-13
+- [ ] "Where people listen" is a ranked list with Hours and Share columns and no map; the shares of the listed cities add up to about 100% when there are 20 cities or fewer → AC-13, AC-14
 - [ ] Pick a clan and a gender together → only matching listening is counted → AC-4
 - [ ] Set an end date after today, or a start after the end → the page explains and does not run → AC-3
 - [ ] Copy the page address into a new tab → same filters, same numbers → AC-3

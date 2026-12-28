@@ -906,7 +906,7 @@ Radio Insights are also available to the **Pastoral HOD and delegates** and the 
 | RI1-04 | As an insights viewer, I see listening hours by clan, gender, age group and department. | | New |
 | RI1-05 | As an insights viewer, I see listening over time and a heatmap of busiest days and hours. | | New |
 | RI1-06 | As an insights viewer, I see Super T observation by clan and listening during each clan's gates. | | New |
-| RI1-07 | As an insights viewer, I see a world map of listening totals per city. | Approximate location from the device's internet connection; no permission prompt; **city totals only, never an individual's location**. Exact source confirmed during build. | New |
+| RI1-07 | As an insights viewer, I see listening totals per city, ranked, with each city's share. | Approximate location from the device's internet connection; no permission prompt; **city totals only, never an individual's location**. No map: decided 28 December 2026 (spec 0032, decision 1). | New |
 | RI1-08 | As an insights viewer, I export a **PDF report** of what the filters show, including the charts, in the system's theme. | Filters and dates printed on the report. | New |
 | RI1-09 | As an insights viewer, I see totals and breakdowns only, never named individuals. | | New |
 
