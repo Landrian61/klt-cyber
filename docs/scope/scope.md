@@ -576,9 +576,21 @@ SRS: F2-14, F2-15, A2-04, M2-09, F4-21
 ### 30. Google sign-in · in-progress
 Track A. Turn on the Google sign-in path that's already wired on the backend, so newcomers aren't forced through email/password.
 **Done when:** F1-01: a newcomer can create an account with Google, landing as a visitor exactly like email/password sign-up. Backend wiring already exists; this switches it on in production.
-- [ ] Design remaining work (spec): `/architect Google sign-in`
-Spec: not yet captured
-SRS: F1-01 · code: `convex/auth.ts`, `README.md` (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` env vars already documented, optional)
+- [x] Design remaining work (spec): `/architect Google sign-in` (two decisions wait on the developer: Google on iPhone, and the SRS §10 Google Cloud wording)
+Spec: [0036](../specs/_root/0036-google-sign-in/index.md)
+- [ ] Build it: `/develop Google sign-in`
+  - [ ] Google Cloud consent screen, one web OAuth client and the two env vars on one dev deployment (the developer's step)
+  - [ ] Prove the mobile and web paths live on that deployment, and record the web return fix
+  - [ ] Mobile return addresses, refusal and cancel messages
+  - [ ] Show the Google button only where it works (`auth.providers` query, iPhone rule)
+  - [ ] Web return fix
+  - [ ] Shared error copy and tests
+  - [ ] Privacy page paragraph and the `spec/DEPLOYMENT.md` Google section
+  - [ ] Staging and production credentials, after the developer's yes
+- [ ] Verify it: `/check verify Google sign-in`
+- [ ] Test it: `/test Google sign-in`
+- [ ] Document it: `/document Google sign-in`
+SRS: F1-01 · code: `convex/auth.ts`, `apps/mobile/app/(auth)/sign-in.tsx`, `apps/mobile/app/(auth)/sign-up.tsx`, `apps/admin/app/(auth)/sign-in/page.tsx`, `README.md` (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` env vars already documented, optional)
 
 ## Pilot
 
